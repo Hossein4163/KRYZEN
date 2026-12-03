@@ -78,18 +78,18 @@ class TestObscuraIntegration(unittest.TestCase):
     def test_pc_bridge_obscura_session_lifecycle(self):
         # Test simulated session translation
         session_id = "test-session-obscura"
-        r1 = pc_bridge.h_browser({"args": ["--session", session_id, "set", "viewport", "1280", "720"]})
+        r1 = pc_bridge.h_browser({"args": ["--session", session_id, "set", "viewport", "1280", "720"], "engine": "obscura"})
         self.assertTrue(r1.get("ok"))
         self.assertEqual(pc_bridge._browser_sessions.get(session_id, {}).get("viewport"), ["1280", "720"])
 
-        r2 = pc_bridge.h_browser({"args": ["--session", session_id, "wait", "100"]})
+        r2 = pc_bridge.h_browser({"args": ["--session", session_id, "wait", "100"], "engine": "obscura"})
         self.assertTrue(r2.get("ok"))
 
         # Test screenshot dispatch
         out_shot = Path(self.tmp.name) / "shot.png"
         pc_bridge._browser_sessions[session_id] = {"url": "https://example.com"}
         with patch.object(pc_bridge, "_run_obscura_cmd", return_value={"ok": True, "exit_code": 0, "output": "Screenshot written"}) as mock_run:
-            r3 = pc_bridge.h_browser({"args": ["--session", session_id, "screenshot", str(out_shot)]})
+            r3 = pc_bridge.h_browser({"args": ["--session", session_id, "screenshot", str(out_shot)], "engine": "obscura"})
             self.assertEqual(r3.get("exit_code"), 0)
             mock_run.assert_called_once()
             args_called = mock_run.call_args[0][0]
