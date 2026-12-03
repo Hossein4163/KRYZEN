@@ -23,7 +23,7 @@
 
 **K.R.Y.Z.E.N** is a sovereign, local-first autonomous software engineering instrument. It coordinates a team of **14 specialized AI agents** that take any idea from zero to a fully deployed production product inside your own local filesystem.
 
-Built on an **Obsidian Black & Crimson Red** visual architecture ([`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md)), K.R.Y.Z.E.N pairs deterministic 2D Manhattan telemetry routing and 6-facet honeycomb cells with an interactive **3D WebGL Neural Connectome** (`three.js` custom GLSL shaders), real-time microsecond Server-Sent Events (SSE) telemetry, stage gate circuit breakers, and a dedicated 5-chapter 3D scroll showcase at `/showcase`.
+Built on an **Obsidian Black & Crimson Red** visual architecture ([`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md)), K.R.Y.Z.E.N centers around an interactive **3D WebGL Neural Connectome** (`three.js` custom GLSL shaders), real-time microsecond Server-Sent Events (SSE) telemetry, stage gate circuit breakers, and a dedicated 5-chapter 3D scroll showcase at `/showcase`.
 
 <p align="center">
   <img src="docs/assets/screens/10-mesh-3d-connectome.png" alt="K.R.Y.Z.E.N Obsidian Crimson 3D Spatial Neural Mesh" width="100%">
@@ -43,7 +43,7 @@ K.R.Y.Z.E.N delivers a unified dark-instrument interface across two synchronized
 | **Emissive Peak** | `--accent-bright` / `--accent-text` | `#ff2a2a` / `#ff4d4d` | Active axonal surges, hover highlights, AA+ crimson ink |
 | **Typography Ink** | `--color-text` / `--muted` | `#f5f2f2` / `#8e878b` | `Archivo` display headings, `Inter` body, `JetBrains Mono` telemetry |
 
-- **Mission Control (`/`)**: Features an embedded **Home 3D Brain Core** (`mountHomeHero3D`) and a live **2D Telemetry | 3D Spatial** mode switch inside the Agent Mesh (`mountSpatialMesh3D` in [`mesh3d.js`](agent/jarvis/ui/mesh3d.js)).
+- **Mission Control (`/`)**: Features an embedded **Home 3D Brain Core** (`mountHomeHero3D`) and an interactive **3D Spatial Neural Mesh** (`mountSpatialMesh3D` in [`mesh3d.js`](agent/jarvis/ui/mesh3d.js)) with stage jump controls and camera presets (`Orbital`, `Cortex`, `Thalamus`, `Axial Top`).
 - **3D Scroll Showcase (`/showcase`)**: Authored 5-chapter `Lenis` + `GSAP ScrollTrigger` + `Three.js` experience ([`showcase.html`](agent/jarvis/showcase.html), [`showcase.js`](agent/jarvis/ui/showcase.js)) hydrated live from `/api/config` and `/api/bots`.
 - **Custom GLSL Connectome Shaders ([`brain3d.js`](agent/jarvis/ui/brain3d.js))**: Procedural cortical hemispheres, cerebellum, and brainstem rendered with `createCorticalCortexMaterial`, `createNeuronSomaMaterial`, `createAxonalConduitMaterial`, and `createSynapticHaloRingMaterial` — respecting `prefers-reduced-motion`, offscreen pause, and WebGL context recovery.
 
@@ -54,30 +54,12 @@ K.R.Y.Z.E.N delivers a unified dark-instrument interface across two synchronized
 - **Zero Third-Party Pip Dependencies**: The entire backend engine, SSE stream multiplexer, state machines, and local bridges run purely on standard Python 3 (`http.server`, `urllib`, `sqlite3`, `json`, `subprocess`).
 - **Cross-Platform Sandboxing (Arch Linux & macOS)**: Enforces **Bubblewrap (`bwrap`)** namespace isolation on Linux and **Seatbelt (`sandbox-exec`)** SBPL profiles on macOS (`darwin`), protecting `$HOME`, sibling projects, and `_DevPilot` notes while preserving git and toolchain execution.
 - **<a id="models"></a>Antigravity CLI (`agy`) & Dynamic `/v1/models`**: Queries live `agy models` (plus any localhost `/v1` bridge configured in `OPENAI_BASE_URL` / `KRYZEN_AGY_BRIDGE_URL`) and serves OpenAI-compatible `GET /v1/models` and `POST /v1/chat/completions` routes.
-- **Dual 2D/3D Telemetry Mesh**: Switch seamlessly between 6-facet hexagonal honeycomb cells with Manhattan 90° bus docking and the interactive 3D Brain Connectome.
+- **3D Spatial Neural Connectome**: Live 14-node WebGL brain topology with camera presets, stage jump navigation, and active axonal firing surges.
 - **Vibe Studio Telemetry**: Click-to-Prompt refinement, Point-and-Tweak CSS inspector, and deterministic Time Travel checkpoints.
 - **Stage Gate Circuit Breakers**: Hold entry to later stages of a project's workflow; gate state persists across reloads and restarts.
 - **Obscura Ultralight Browser Automation**: Native integration with [Obscura](https://github.com/h4ckf0r0day/obscura) (~30MB V8 DOM headless browser with stealth TLS impersonation) and `agent-browser` fallback, plus a pure-Python `codetools.search` fallback when `rg` is absent.
 - **Isolated Agent Box & Branch-Per-Change**: Sandboxed staging (`.devpilot/isolated/`) and dedicated git branch per change merged upon automated test pass and user approval.
 - **Autonomous Persistent Teammates (Rakazo Mesh)**: Dedicated **Bots** workstation with persistent identities, routines, computer sandbox inspection, and isolated vs. shared memory boundaries.
-
----
-
-## 📐 Honeycomb Cell Anatomy
-
-Each agent in the 2D K.R.Y.Z.E.N telemetry mesh is represented as an elongated **6-Facet Linear Honeycomb Cell** engineered for clear visualization of complex agentic execution pipelines:
-
-<p align="center">
-  <img src="docs/assets/screens/09-honeycomb-anatomy.png" alt="Honeycomb Cell 5-Part Anatomy" width="100%">
-</p>
-
-| Part | Component | Function |
-| :---: | :--- | :--- |
-| **01** | **Status Crown** | Displays stage index (`00`..`07`), agent codename, and compute tier badge (`REASONING`, `FAST`, `COMPACT`). |
-| **02** | **LED Pulse Core** | Hexagonal live telemetry pulse beacon indicating active execution, idle readiness, or warning states. |
-| **03** | **Execution Matrix** | Dynamically tracks call count, execution time, token burn rate, and real-time step counters. |
-| **04** | **Facet Counter** | Granular tally of sandboxed tool permits and loaded capability skills bound to the agent. |
-| **05** | **Bus Docking Ports** | Dual docking ports (-98px inbound / +98px outbound) connecting orthogonal Manhattan telemetry circuit traces. |
 
 ---
 
@@ -171,7 +153,7 @@ The browser suite creates disposable projects and uses a fixture model.
 K.R.Y.Z.E.N/
 ├── agent/
 │   ├── jarvis/              # Pure Python stdlib Mission Control server
-│   │   ├── assets/          # Honeycomb SVG graphics, Lucide icons, vendored three/gsap/lenis
+│   │   ├── assets/          # Brand SVG graphics, Lucide icons, vendored three/gsap/lenis
 │   │   ├── ui/              # crimson-obsidian.css, brain3d.js, mesh3d.js, showcase.js, bots.js
 │   │   ├── Caddyfile        # Optional port-80 SSE reverse proxy for http://kryzen.local
 │   │   ├── bots.py          # Autonomous teammates, routines & sandbox registry
