@@ -4,7 +4,7 @@
   const panel=document.getElementById('executionPanel');
   const state={slug:'',run:null,nodes:[],requests:{active:0,queued:0,limit:2},error:'',loading:false};
   const labels={waiting:'Waiting',running:'Running',completed:'Completed',reused:'Saved result',blocked:'Blocked',failed:'Failed',review_required:'Source review',interrupted:'Interrupted'};
-  let sequence=0,dialog=null,timer=null;
+  let sequence=0,dialog=null,timer=null,latestRefresh=Promise.resolve();
   const selected=()=>document.getElementById('proj').value;
   function graphMarkup(expanded=false){
     const nodes=state.nodes;
@@ -56,19 +56,23 @@
     dialog.innerHTML='<div class="execution-dialog-body"></div>';document.body.appendChild(dialog);
     dialog.addEventListener('close',()=>{dialog.remove();dialog=null;document.getElementById('executionTab').focus();},{once:true});dialog.showModal();render();refresh();
   }
-  async function refresh(){
+  function refresh(){
     const slug=selected(),request=++sequence;
-    if(slug!==state.slug){state.slug=slug;state.run=null;state.nodes=[];state.error='';}
-    if(!slug){render();return;}
-    state.loading=true;render();
-    try{
-      const response=await fetch('/api/execution?slug='+encodeURIComponent(slug));const data=await response.json();
-      if(request!==sequence||slug!==selected())return;
-      if(!response.ok||data.error)throw Error(data.error||'Saved execution could not load');
-      state.run=(data.runs||[]).at(-1)||null;state.requests=data.requests||state.requests;
-      state.nodes=(state.run?.nodes||[]).map(n=>({...data.tasks[n.key],...n,state:n.state||data.tasks[n.key]?.state||'waiting'}));state.error='';
-    }catch(e){if(request===sequence)state.error=e.message;}
-    finally{if(request===sequence){state.loading=false;render();}}
+    const p=(async()=>{
+      if(slug!==state.slug){state.slug=slug;state.run=null;state.nodes=[];state.error='';}
+      if(!slug){render();return;}
+      state.loading=true;render();
+      try{
+        const response=await fetch('/api/execution?slug='+encodeURIComponent(slug));const data=await response.json();
+        if(request!==sequence||slug!==selected())return request!==sequence?latestRefresh:undefined;
+        if(!response.ok||data.error)throw Error(data.error||'Saved execution could not load');
+        state.run=(data.runs||[]).at(-1)||null;state.requests=data.requests||state.requests;
+        state.nodes=(state.run?.nodes||[]).map(n=>({...data.tasks[n.key],...n,state:n.state||data.tasks[n.key]?.state||'waiting'}));state.error='';
+      }catch(e){if(request===sequence)state.error=e.message;}
+      finally{if(request===sequence){state.loading=false;render();}}
+    })();
+    latestRefresh=p;
+    return p;
   }
   window.addEventListener('jarvis:execution',event=>{
     const ev=event.detail;if(selected()!==state.slug){refresh();return;}
@@ -86,7 +90,7 @@
   document.getElementById('proj').addEventListener('change',refresh);
   window.addEventListener('jarvis:projects-ready',refresh);
   addEventListener('resize',()=>{draw(panel);if(dialog)draw(dialog);});
-  timer=setInterval(()=>{if(!document.hidden&&(dialog||document.getElementById('pExecution').classList.contains('on')))refresh();},4000);
+  timer=setInterval(()=>{if(!document.hidden&&!state.loading&&(dialog||document.getElementById('pExecution').classList.contains('on')))refresh();},4000);
   addEventListener('pagehide',()=>clearInterval(timer));
   window.jarvisExecution={refresh,open:openDialog,state};render();if(selected())refresh();
 })();
