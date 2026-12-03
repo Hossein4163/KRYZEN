@@ -1,5 +1,6 @@
 """Coding utilities for the Jarvis Code workspace. Everything runs through the PC bridge, so it stays inside
 ~/Projects/devpilot and every shell command runs in the bubblewrap sandbox."""
+import fnmatch
 import hashlib
 import json
 import os
@@ -79,7 +80,68 @@ def scripts(bridge, slug):
                         for k, v in (data.get("scripts") or {}).items() if isinstance(v, str)]}
 
 
+def _python_search(bridge, slug, query, regex=False, case=False, glob=""):
+    """Pure-Python fallback for :func:`search` when ``rg`` (ripgrep) is not installed.
+
+    @param bridge: Callable ``(path, body) -> dict`` used to list and read project files.
+    @param slug: Project slug inside ``WORKSPACE``.
+    @param query: Literal substring or regex pattern to search for.
+    @param regex: When True, compile ``query`` as a regular expression.
+    @param case: When True, perform case-sensitive matching.
+    @param glob: Optional filename/path glob filter (e.g. ``"*.py"``).
+    @returns: Dict with ``hits``, ``truncated``, and ``error`` keys matching ``search()``.
+    """
+    pattern = None
+    if regex:
+        try:
+            pattern = re.compile(query, 0 if case else re.IGNORECASE)
+        except re.error as exc:
+            return {"hits": [], "error": f"invalid regex: {exc}"}
+
+    listing = bridge("/fs/list", {"path": _root(slug), "depth": 8})
+    if listing.get("error"):
+        return {"hits": [], "error": listing["error"]}
+
+    needle = query if case else query.lower()
+    hits = []
+    for raw_entry in listing.get("entries", []):
+        rel = str(raw_entry or "").lstrip("./")
+        if not rel or rel.endswith("/") or rel.endswith(".lock") or rel == "package-lock.json":
+            continue
+        if glob and not (fnmatch.fnmatch(rel, glob) or fnmatch.fnmatch(Path(rel).name, glob)):
+            continue
+        file_res = bridge("/fs/read", {"path": f"{_root(slug)}/{rel}", "raw": True})
+        content = file_res.get("content")
+        if file_res.get("error") or not isinstance(content, str):
+            continue
+        file_hits = 0
+        for lineno, line_text in enumerate(content.splitlines(), start=1):
+            matched = bool(pattern.search(line_text)) if pattern is not None else (
+                needle in (line_text if case else line_text.lower())
+            )
+            if not matched:
+                continue
+            hits.append({"file": rel, "line": lineno, "text": line_text[:220]})
+            file_hits += 1
+            if file_hits >= 40 or len(hits) >= 400:
+                break
+        if len(hits) >= 400:
+            break
+    return {"hits": hits[:400], "truncated": len(hits) >= 400, "error": None}
+
+
 def search(bridge, slug, query, regex=False, case=False, glob=""):
+    """Search files in a project via ``rg`` or fall back to :func:`_python_search` when ``rg`` is absent.
+
+    @param bridge: Callable ``(path, body) -> dict`` communicating with PC Bridge.
+    @param slug: Project slug inside ``WORKSPACE``.
+    @param query: Non-empty literal text or regular expression.
+    @param regex: When True, interpret ``query`` as a regex.
+    @param case: When True, match case-sensitively.
+    @param glob: Optional glob filter passed to ``rg -g`` or ``fnmatch``.
+    @returns: Dict containing ``hits``, ``truncated``, and ``error`` keys.
+    @throws ValueError: If ``query`` is empty/whitespace.
+    """
     if not str(query).strip():
         raise ValueError("type something to search for")
     args = ["rg", "-n", "--no-heading", "--color", "never", "--max-count", "40", "--max-columns", "220",
@@ -91,6 +153,8 @@ def search(bridge, slug, query, regex=False, case=False, glob=""):
         args += ["-g", glob]
     args += ["--", query, "."]
     r = run(bridge, slug, " ".join(shlex.quote(a) for a in args), timeout=60)
+    if r.get("exit_code") == 127:
+        return _python_search(bridge, slug, query, regex=regex, case=case, glob=glob)
     if r.get("error") or r.get("exit_code") not in (0, 1):
         return {"hits": [], "error": r.get("error") or r.get("stderr") or "search failed"}
     hits = []

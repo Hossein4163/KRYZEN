@@ -14,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "bridge"))
 
+import codetools
 import mesh
 import pc_bridge
 import runtime_settings
@@ -197,6 +198,40 @@ class V1ModelsEndpointTests(unittest.TestCase):
         conn.close()
         self.assertEqual(resp.status, 200)
         self.assertTrue(body.get("ok"))
+
+
+class CodeSearchFallbackTests(unittest.TestCase):
+    """Verify codetools.search() pure-Python fallback when ripgrep (rg) is unavailable."""
+
+    def test_search_fallback_reports_invalid_regex_and_finds_matches(self):
+        """Ensure exit_code 127 triggers _python_search for both invalid regex and valid matches."""
+        files = {
+            f"{codetools.WORKSPACE}/demo/src/app.py": "def greet():\n    return 'Hello World'\n",
+            f"{codetools.WORKSPACE}/demo/README.md": "Docs\n",
+        }
+
+        def fake_bridge(route, body):
+            if route == "/shell":
+                return {"exit_code": 127, "stdout": "", "stderr": "sh: rg: not found"}
+            if route == "/fs/list":
+                return {"entries": ["src/", "src/app.py", "README.md"]}
+            if route == "/fs/read":
+                content = files.get(body.get("path"))
+                return {"content": content} if content is not None else {"error": "missing"}
+            raise AssertionError(f"unexpected route: {route}")
+
+        bad = codetools.search(fake_bridge, "demo", "[", regex=True)
+        self.assertIn("regex", (bad.get("error") or "").lower())
+        self.assertEqual(bad["hits"], [])
+
+        lit = codetools.search(fake_bridge, "demo", "hello", regex=False, case=False)
+        self.assertIsNone(lit["error"])
+        self.assertEqual(lit["hits"], [{"file": "src/app.py", "line": 2, "text": "    return 'Hello World'"}])
+
+        rx = codetools.search(fake_bridge, "demo", r"def\s+\w+", regex=True, glob="*.py")
+        self.assertIsNone(rx["error"])
+        self.assertEqual(len(rx["hits"]), 1)
+        self.assertEqual(rx["hits"][0]["file"], "src/app.py")
 
 
 if __name__ == "__main__":
