@@ -11,3 +11,5 @@
 - [x] **[Verification]** Run Python 3.12 backend suite (`165 tests`, `OK (skipped=1)`) and verify live server endpoints on `http://127.0.0.1:8780` (`2026-12-03`)
 - [x] **[Networking]** Add `kryzen.local` to `LOCAL_HOSTNAMES` in `agent/jarvis/server.py`, add regression test, and verify `Host: kryzen.local:8780` (`2026-12-03`)
 - [x] **[Networking]** Install `caddy` via Homebrew and create validated SSE-ready `agent/jarvis/Caddyfile` for `http://kryzen.local` -> `127.0.0.1:8780` (`2026-12-03`)
+- [x] **[Docs / Design]** Align `README.md`, `DESIGN_SYSTEM.md`, `docs/SETUP.md`, `docs/OVERVIEW.md`, and `docs/assets/hero.svg` with the Obsidian Crimson 3D Neural Connectome design system and cross-platform setup (`2026-12-03`)
+- [x] **[Docs / Media]** Capture live Obsidian Crimson 3D Spatial Neural Mesh screenshot (`docs/assets/screens/10-mesh-3d-connectome.png`) and embed it in `README.md` (`2026-12-03`)

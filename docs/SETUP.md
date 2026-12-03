@@ -2,9 +2,9 @@
 
 # Setup guide, 0 to 100
 
-This guide takes you from an empty Linux machine to a team of AI agents working on your first project. It takes about 15 minutes.
+This guide takes you from a clean Linux or macOS machine to a team of AI agents working on your first project inside K.R.Y.Z.E.N's Obsidian Crimson Mission Control (`/` and `/showcase`). It takes about 15 minutes.
 
-K.R.Y.Z.E.N is a web app you run on your own computer. You describe what you want in a chat, and an Orchestrator hands the work to 13 specialist agents for research, planning, building, testing and release. Your projects stay in ordinary folders on your disk.
+K.R.Y.Z.E.N is a web app you run on your own computer. You describe what you want in a chat, and an Orchestrator hands the work to 13 specialist agents for research, planning, design, building, testing and release. Your projects stay in ordinary folders on your disk.
 
 <p><img src="assets/tour.gif" alt="A tour of the app: mesh, adding a project, project chats, plan, home and code views" width="100%"></p>
 
@@ -29,11 +29,11 @@ You need these on your machine:
 
 | Tool | Why | Check |
 |---|---|---|
-| Python 3 | Runs the app | `python3 --version` |
+| Python 3.11+ | Runs the app (`start.sh` auto-selects Python 3.11+, incl. `uv`) | `python3 --version` |
 | Pillow | Image uploads and screenshots in chat (optional) | `python3 -c "import PIL"` |
 | Git | Project history and checkpoints | `git --version` |
-| Antigravity CLI (`agy`) | The model every agent runs on | `agy --version` |
-| Bubblewrap (`bwrap`) | Sandboxes agent shell commands | `bwrap --version` |
+| Antigravity CLI (`agy`) | Powers agents and live `/v1/models` discovery | `agy --version` |
+| Bubblewrap (`bwrap`) / Seatbelt (`sandbox-exec`) | Sandboxes agent shell commands on Linux (`bwrap`) or macOS (`sandbox-exec`) | `bwrap --version` or `which sandbox-exec` |
 | Obscura | Ultralight headless browser & V8 DOM automation (30MB RAM, stealth) | `obscura -V` |
 | Chromium | Browser QA and screenshots (optional fallback) | `chromium --version` |
 
@@ -48,6 +48,14 @@ Debian and Ubuntu:
 ```bash
 sudo apt install git python3 python3-pil bubblewrap chromium
 ```
+
+macOS (Apple Silicon / Intel):
+
+```bash
+brew install git uv caddy
+uv python install 3.12
+```
+macOS uses built-in `/usr/bin/sandbox-exec` (Seatbelt) automatically instead of `bwrap`. For portless `http://kryzen.local` access alongside `http://127.0.0.1:8780`, point `caddy` at `agent/jarvis/Caddyfile`.
 
 ### Installing Obscura (Ultralight Headless Browser Engine)
 

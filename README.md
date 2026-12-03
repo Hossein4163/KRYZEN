@@ -1,58 +1,71 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="K.R.Y.Z.E.N Logo" width="100%">
+  <img src="docs/assets/hero.svg" alt="K.R.Y.Z.E.N Neural Core" width="100%">
 </p>
 
 <p align="center">
-  <strong>Autonomous AI Product Engineering Mesh &amp; Vibe Studio</strong><br>
-  <em>Industrial-grade Swiss-Modernist telemetry engine with zero third-party pip dependencies.</em>
+  <strong>Autonomous AI Product Engineering Mesh &amp; 3D Neural Mission Control</strong><br>
+  <em>Obsidian Black &amp; Crimson Red precision instrument with zero third-party pip dependencies.</em>
 </p>
 
 <p align="center">
   <a href="https://github.com/Hossein4163/KRYZEN/actions"><img src="https://github.com/Hossein4163/KRYZEN/actions/workflows/verify.yml/badge.svg" alt="Verification workflow"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-red?style=flat-square" alt="License"></a>
-  <a href="#architecture"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.14%20stdlib-blue?style=flat-square&logo=python" alt="Python Version"></a>
-  <a href="#pipeline"><img src="https://img.shields.io/badge/agents-14%20specialists-orange?style=flat-square" alt="Agents"></a>
-  <a href="#autonomous-teammates"><img src="https://img.shields.io/badge/teammates-persistent%20mesh-red?style=flat-square" alt="Teammates"></a>
-  <a href="#vibe-studio"><img src="https://img.shields.io/badge/design-Swiss%20Linear-black?style=flat-square" alt="Design"></a>
-  <a href="#telemetry"><img src="https://img.shields.io/badge/telemetry-microsecond%20SSE-crimson?style=flat-square" alt="Telemetry"></a>
-  <a href="#antigravity-cli"><img src="https://img.shields.io/badge/engine-agy%20CLI%20compatible-purple?style=flat-square" alt="Engine"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-e60000?style=flat-square&labelColor=050507" alt="License"></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.14%20stdlib-121216?style=flat-square&logo=python&logoColor=f5f2f2&labelColor=050507" alt="Python Version"></a>
+  <a href="#pipeline"><img src="https://img.shields.io/badge/agents-14%20specialists-e60000?style=flat-square&labelColor=050507" alt="Agents"></a>
+  <a href="#design-system"><img src="https://img.shields.io/badge/design-Obsidian%20Crimson%203D-e60000?style=flat-square&labelColor=050507" alt="Obsidian Crimson 3D"></a>
+  <a href="#quickstart"><img src="https://img.shields.io/badge/platform-Arch%20Linux%20%7C%20macOS-121216?style=flat-square&labelColor=050507" alt="Platforms"></a>
+  <a href="#models"><img src="https://img.shields.io/badge/models-agy%20%2B%20%2Fv1%2Fmodels-e60000?style=flat-square&labelColor=050507" alt="Antigravity CLI & /v1/models"></a>
 </p>
 
 ---
 
 ## ⚡ What is K.R.Y.Z.E.N?
 
-**K.R.Y.Z.E.N** is a sovereign, local-first autonomous software engineering mesh. It coordinates a team of **14 specialized AI agents** that take any idea from zero to a fully deployed production product inside your own local filesystem.
+**K.R.Y.Z.E.N** is a sovereign, local-first autonomous software engineering instrument. It coordinates a team of **14 specialized AI agents** that take any idea from zero to a fully deployed production product inside your own local filesystem.
 
-Instead of chaotic multi-agent chatter, K.R.Y.Z.E.N operates like a high-precision Swiss watch: deterministic Manhattan 90° circuit-board routing, elongated 6-facet honeycomb nodes, real-time microsecond Server-Sent Events (SSE) telemetry, stage gate circuit breakers, and an interactive **Vibe Studio** for tactile prompt engineering.
+Built on an **Obsidian Black & Crimson Red** visual architecture ([`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md)), K.R.Y.Z.E.N pairs deterministic 2D Manhattan telemetry routing and 6-facet honeycomb cells with an interactive **3D WebGL Neural Connectome** (`three.js` custom GLSL shaders), real-time microsecond Server-Sent Events (SSE) telemetry, stage gate circuit breakers, and a dedicated 5-chapter 3D scroll showcase at `/showcase`.
 
 <p align="center">
-  <img src="docs/assets/screens/08-honeycomb-mesh.png" alt="K.R.Y.Z.E.N Linear Honeycomb Telemetry Mesh" width="100%">
+  <img src="docs/assets/screens/10-mesh-3d-connectome.png" alt="K.R.Y.Z.E.N Obsidian Crimson 3D Spatial Neural Mesh" width="100%">
 </p>
+
+---
+
+## <a id="design-system"></a>🩸 Obsidian Crimson Design System & 3D Neural Connectome
+
+K.R.Y.Z.E.N delivers a unified dark-instrument interface across two synchronized web experiences (`/` Mission Control and `/showcase` 3D Narrative), backed by locally vendored `three`, `gsap`, and `lenis` in [`agent/jarvis/assets/vendor/`](agent/jarvis/assets/vendor/README.md) with zero external CDN dependencies:
+
+| Surface / Accent | Token | Value | Role |
+| :--- | :--- | :--- | :--- |
+| **Deep Void** | `--color-void` | `#050507` | WebGL 3D stage, deepest canvas wells |
+| **Primary Surface** | `--color-bg` / `--color-surface` | `#08080b` / `#121216` | Mission Control workspace & elevated inspector cards |
+| **Crimson Core** | `--color-accent` | `#e60000` | Primary action, telemetry pulse, stage gates |
+| **Emissive Peak** | `--accent-bright` / `--accent-text` | `#ff2a2a` / `#ff4d4d` | Active axonal surges, hover highlights, AA+ crimson ink |
+| **Typography Ink** | `--color-text` / `--muted` | `#f5f2f2` / `#8e878b` | `Archivo` display headings, `Inter` body, `JetBrains Mono` telemetry |
+
+- **Mission Control (`/`)**: Features an embedded **Home 3D Brain Core** (`mountHomeHero3D`) and a live **2D Telemetry | 3D Spatial** mode switch inside the Agent Mesh (`mountSpatialMesh3D` in [`mesh3d.js`](agent/jarvis/ui/mesh3d.js)).
+- **3D Scroll Showcase (`/showcase`)**: Authored 5-chapter `Lenis` + `GSAP ScrollTrigger` + `Three.js` experience ([`showcase.html`](agent/jarvis/showcase.html), [`showcase.js`](agent/jarvis/ui/showcase.js)) hydrated live from `/api/config` and `/api/bots`.
+- **Custom GLSL Connectome Shaders ([`brain3d.js`](agent/jarvis/ui/brain3d.js))**: Procedural cortical hemispheres, cerebellum, and brainstem rendered with `createCorticalCortexMaterial`, `createNeuronSomaMaterial`, `createAxonalConduitMaterial`, and `createSynapticHaloRingMaterial` — respecting `prefers-reduced-motion`, offscreen pause, and WebGL context recovery.
 
 ---
 
 ## ✨ Key Highlights
 
-- **Zero Third-Party Pip Dependencies**: The entire backend engine, SSE stream multiplexer, state machines, and RPC bridges run purely on standard Python 3 (`http.server`, `urllib`, `sqlite3`, `json`, `subprocess`).
-- **Linear Honeycomb Mesh Architecture**: 6-facet hexagonal agent nodes with dedicated Inbound Bus Docking, Outbound Bus Docking, Status Crown, LED Pulse Core, and Micro-Facet telemetry trackers.
-- **Vibe Studio Telemetry**:
-  - **Click-to-Prompt**: Click any element on live generated interfaces to auto-compose context-aware refinement prompts.
-  - **Point-and-Tweak Inspector**: Live CSS dial overrides, typography metrics, and spacing physics with instant hot-reload.
-  - **Time Travel Checkpoints**: Deterministic state snapshots with 1-click regression rollback.
-- **Project stage gates**: Hold entry to later stages of a project's agent workflow. Gate state persists across reloads and server restarts.
-- **Model Agnostic & Hot-Swappable**: Seamlessly route Reasoning Tier (`gemini-3.8-flash`, `claude-3.5-sonnet`), Fast Tier (`gemini-3-flash`), or Local Offline Tier (`ollama/qwen2.5-coder`) per agent node without restarting the daemon.
-- **Obscura Ultralight Browser Automation**: Native integration with [Obscura](https://github.com/h4ckf0r0day/obscura), a high-performance Rust headless browser powered by the V8 JavaScript engine. Replaces heavy 250MB+ Chromium instances with an ultra-lightweight ~30MB memory footprint, sub-second cold starts, native DOM scraping, TLS fingerprint impersonation, and anti-tracker stealth protection.
-- **Isolated Agent Box & Branch-Per-Change**: Safe sandboxed staging (`.devpilot/isolated/`) with atomic merge conflict detection and dedicated branch per change merged upon automated test pass and user approval.
-- **Autonomous Persistent Teammates (Rakazo Mesh)**: Dedicated **Bots** workstation with persistent bot identities, system prompts, routines (schedules & triggers), computer sandbox inspection, and memory boundaries (isolated vs. shared).
-- **Antigravity CLI (`agy`) Native Compatibility**: Fully integrated with Google Antigravity (`agy`) CLI using Bubblewrap sandboxing and non-interactive permission bypass (`--dangerously-skip-permissions`) for smooth, unattended agent workflows.
-- **RESTful Teammate API**: Full REST interface for bot management, execution, routines, and sandbox inspection (`/api/bots`, `/api/bot`, `/api/bots/save`, `/api/bots/delete`, `/api/bots/run`, `/api/bots/computer`, `/api/bots/routine`).
+- **Zero Third-Party Pip Dependencies**: The entire backend engine, SSE stream multiplexer, state machines, and local bridges run purely on standard Python 3 (`http.server`, `urllib`, `sqlite3`, `json`, `subprocess`).
+- **Cross-Platform Sandboxing (Arch Linux & macOS)**: Enforces **Bubblewrap (`bwrap`)** namespace isolation on Linux and **Seatbelt (`sandbox-exec`)** SBPL profiles on macOS (`darwin`), protecting `$HOME`, sibling projects, and `_DevPilot` notes while preserving git and toolchain execution.
+- **<a id="models"></a>Antigravity CLI (`agy`) & Dynamic `/v1/models`**: Queries live `agy models` (plus any localhost `/v1` bridge configured in `OPENAI_BASE_URL` / `KRYZEN_AGY_BRIDGE_URL`) and serves OpenAI-compatible `GET /v1/models` and `POST /v1/chat/completions` routes.
+- **Dual 2D/3D Telemetry Mesh**: Switch seamlessly between 6-facet hexagonal honeycomb cells with Manhattan 90° bus docking and the interactive 3D Brain Connectome.
+- **Vibe Studio Telemetry**: Click-to-Prompt refinement, Point-and-Tweak CSS inspector, and deterministic Time Travel checkpoints.
+- **Stage Gate Circuit Breakers**: Hold entry to later stages of a project's workflow; gate state persists across reloads and restarts.
+- **Obscura Ultralight Browser Automation**: Native integration with [Obscura](https://github.com/h4ckf0r0day/obscura) (~30MB V8 DOM headless browser with stealth TLS impersonation) and `agent-browser` fallback, plus a pure-Python `codetools.search` fallback when `rg` is absent.
+- **Isolated Agent Box & Branch-Per-Change**: Sandboxed staging (`.devpilot/isolated/`) and dedicated git branch per change merged upon automated test pass and user approval.
+- **Autonomous Persistent Teammates (Rakazo Mesh)**: Dedicated **Bots** workstation with persistent identities, routines, computer sandbox inspection, and isolated vs. shared memory boundaries.
 
 ---
 
 ## 📐 Honeycomb Cell Anatomy
 
-Each agent in the K.R.Y.Z.E.N telemetry mesh is represented as an elongated **6-Facet Linear Honeycomb Cell** engineered for clear visualization of complex agentic execution pipelines:
+Each agent in the 2D K.R.Y.Z.E.N telemetry mesh is represented as an elongated **6-Facet Linear Honeycomb Cell** engineered for clear visualization of complex agentic execution pipelines:
 
 <p align="center">
   <img src="docs/assets/screens/09-honeycomb-anatomy.png" alt="Honeycomb Cell 5-Part Anatomy" width="100%">
@@ -68,19 +81,19 @@ Each agent in the K.R.Y.Z.E.N telemetry mesh is represented as an elongated **6-
 
 ---
 
-## 🚀 The 0-to-100 Autonomous Lifecycle
+## <a id="pipeline"></a>🚀 The 0-to-100 Autonomous Lifecycle
 
-```
+```text
 [00 START] ──> [15 DISCOVER] ──> [30 PLAN] ──> [45 DESIGN] ──> [60 BUILD] ──> [75 VERIFY] ──> [90 LAUNCH] ──> [100 GROW]
      │              │               │              │             │              │              │              │
 Orchestrator     Research        Planner        Design         Build           QA            DevOps          SEO
-               & Reference                    & Tokens      (Full-Stack)   (Chromium E2E)  & Security     & Marketing
+               & Reference                    & Tokens      (Full-Stack)   (Obscura/E2E)  & Security     & Marketing
 ```
 
 1. **Intake & Product Strategy**: Transforms raw user intent into PRDs, user personas, core user journeys, and scoped acceptance criteria (`PRD.md`, `BRIEF.md`).
 2. **Research & Benchmarking**: Competitive intelligence, technology stack feasibility analysis, and public API reference audits.
 3. **System Architecture & Planning**: Decomposes milestones into atomic tasks ($T_1 \dots T_n$) with explicit dependency graphs and Architecture Decision Records (`ADR`).
-4. **Swiss Design System**: High-contrast, typography-driven UI styling with responsive layouts and keyboard-operable navigation, stage controls, and chat.
+4. **Obsidian Crimson Design System**: High-contrast, typography-driven UI styling with responsive layouts and keyboard-operable navigation, stage controls, and chat.
 5. **Full-Stack Implementation**: Autonomous code generation, database migrations, clean scaffolding, and test suite execution.
 6. **Browser QA & E2E Verification**: Real headless Obscura V8 (~30MB) and Chromium execution checking visual layout, responsiveness, DOM assertions, and regression suites.
 7. **Production DevOps & Security**: Multi-stage Docker packaging, systemd service units, OWASP compliance, and zero-downtime cutover.
@@ -94,48 +107,48 @@ K.R.Y.Z.E.N incorporates persistent AI teammates with durable identities, memory
 
 | Teammate | Role | Default Model | Memory Scope | Sandbox Engine |
 | :--- | :--- | :--- | :--- | :--- |
-| **DevPilot Orchestrator** | Product Lead & Coordinator | `agy/gemini-3.8-flash` | Shared | Bubblewrap (`bwrap`) |
-| **Full-Stack Engineer** | Code Architecture & Build | `agy/gemini-3.8-flash` | Isolated | Bubblewrap (`bwrap`) |
-| **Swiss UI Designer** | Interface Design & Vibe Tokens | `agy/gemini-3.8-flash` | Isolated | Bubblewrap (`bwrap`) |
-| **QA & E2E Verifier** | Automated Browser Testing | `agy/gemini-3.8-flash` | Isolated | Obscura V8 / Chromium |
-| **DevOps & Security** | Sandboxing & Infrastructure | `agy/gemini-3.8-flash` | Shared | Bubblewrap (`bwrap`) |
-| **SEO & Growth** | Technical SEO & Documentation | `agy/gemini-3.8-flash` | Shared | Bubblewrap (`bwrap`) |
+| **DevPilot Orchestrator** | Product Lead & Coordinator | `agy/gemini-4-hydrogen-medium` | Shared | Bubblewrap (`bwrap`) / Seatbelt (`sandbox-exec`) |
+| **Full-Stack Engineer** | Code Architecture & Build | `agy/gemini-4-hydrogen-medium` | Isolated | Bubblewrap (`bwrap`) / Seatbelt (`sandbox-exec`) |
+| **UI Designer** | Interface Design & Tokens | `agy/gemini-4-hydrogen-medium` | Isolated | Bubblewrap (`bwrap`) / Seatbelt (`sandbox-exec`) |
+| **QA & E2E Verifier** | Automated Browser Testing | `agy/gemini-4-hydrogen-medium` | Isolated | Obscura V8 / Chromium |
+| **DevOps & Security** | Sandboxing & Infrastructure | `agy/gemini-4-hydrogen-medium` | Shared | Bubblewrap (`bwrap`) / Seatbelt (`sandbox-exec`) |
+| **SEO & Growth** | Technical SEO & Documentation | `agy/gemini-4-hydrogen-medium` | Shared | Bubblewrap (`bwrap`) / Seatbelt (`sandbox-exec`) |
 
-### Teammate Features:
-- **Interactive Bots Workstation**: Dedicated `Bots` tab (`#botsBtn`) in the top navigation dock alongside Home, Mesh, Flow, Plan, Code, Trace, and Control.
+### Teammate Features & API:
+- **Interactive Bots Workstation**: Dedicated `Bots` tab (`#botsBtn`) in the workspace switcher alongside Home, Mesh, Flow, Plan, Code, Trace, and Control.
 - **Direct Prompt Console**: Interactive prompt bar with suggested starter actions and real-time execution cards powered by `agy`.
-- **Computer Sandbox Inspector**: Inspect working directory (`~/Projects/devpilot/`), active jobs, and browser display states.
+- **Computer Sandbox Inspector**: Inspect working directory, platform sandbox engine (`bubblewrap` / `seatbelt`), active jobs, and browser display states.
 - **Automated Routines**: Schedule cron routines or trigger on-demand maintenance runs.
-- **RESTful Bot API**:
-  - `GET /api/bots`: List all teammates with live job counters and status.
-  - `GET /api/bot?id=...`: Retrieve single teammate profile.
-  - `POST /api/bots/save`: Create or update a custom teammate.
-  - `POST /api/bots/delete`: Remove a custom teammate.
-  - `POST /api/bots/run`: Dispatch tasks via Antigravity CLI (`agy`) or model.
-  - `GET /api/bots/computer?id=...`: Inspect sandbox status and recent files.
-  - `POST /api/bots/routine`: Schedule or trigger teammate routines.
+- **RESTful Bot & Model Endpoints**:
+  - `GET /api/bots`, `GET /api/bot?id=...`, `POST /api/bots/save`, `POST /api/bots/delete`, `POST /api/bots/run`, `GET /api/bots/computer?id=...`
+  - `POST /api/bots/routine`, `POST /api/bots/routine/run`, `POST /api/bots/routine/delete`
+  - `GET /v1/models`, `POST /v1/chat/completions`
 
 ---
 
-## 🛠️ Quickstart
+## <a id="quickstart"></a>🛠️ Quickstart
 
 ### Prerequisites
 
-- Linux with Bubblewrap and Git
-- Python 3.11 or later
-- A configured model provider. Use a local Ollama instance, an OpenAI-compatible endpoint, or Antigravity CLI with sandbox networking enabled.
+- **Linux (Arch / Debian / Ubuntu)**: `bwrap` (Bubblewrap) and `git`
+- **macOS (Apple Silicon / Intel)**: built-in `sandbox-exec` (Seatbelt) and `git`
+- **Python 3.11 or later** (on macOS, install user-space via `uv python install 3.12`; `start.sh` auto-selects Python 3.11+)
+- A configured model provider: Antigravity CLI (`agy`), a local `/v1` bridge, Ollama, or an OpenAI-compatible endpoint.
 
-Clone the repository and run from the checkout.
+Clone the repository and run from the checkout:
 
 ```bash
 ./agent/jarvis/start.sh
 ```
 
-The first start prepares the workspace, project templates, and agent notes. Open **http://127.0.0.1:8780**. Use **Install** in Chromium or Chrome to open K.R.Y.Z.E.N in its own window. The installed app still uses the running local server.
+The first start prepares the workspace, project templates, and agent notes.
+- Open **http://127.0.0.1:8780** (or **http://kryzen.local:8780** after adding `kryzen.local` to `/etc/hosts`).
+- For portless **`http://kryzen.local`** on macOS, use the included SSE-ready [`agent/jarvis/Caddyfile`](agent/jarvis/Caddyfile) with `caddy`.
+- Explore the 3D scroll narrative at **http://127.0.0.1:8780/showcase**.
 
 Use **Pause** to wait for a safe boundary and **Resume** to continue the same run. **Stop** cancels the active run and its queued messages. Completed writes and checkpoints stay available.
 
-See [Setup](docs/SETUP.md) for workspace paths, credentials, sandbox networking, and optional remote access.
+See [Setup](docs/SETUP.md) for workspace paths, credentials, sandbox networking, and optional service setup.
 
 ---
 
@@ -152,27 +165,29 @@ The browser suite creates disposable projects and uses a fixture model.
 
 ---
 
-## 📁 Repository Structure
+## <a id="architecture"></a>📁 Repository Structure
 
 ```text
 K.R.Y.Z.E.N/
 ├── agent/
 │   ├── jarvis/              # Pure Python stdlib Mission Control server
-│   │   ├── assets/          # Honeycomb SVG graphics, Lucide icons, fonts
-│   │   ├── ui/              # Swiss Modernist CSS & reactive UI components (incl. bots.js)
+│   │   ├── assets/          # Honeycomb SVG graphics, Lucide icons, vendored three/gsap/lenis
+│   │   ├── ui/              # crimson-obsidian.css, brain3d.js, mesh3d.js, showcase.js, bots.js
+│   │   ├── Caddyfile        # Optional port-80 SSE reverse proxy for http://kryzen.local
 │   │   ├── bots.py          # Autonomous teammates, routines & sandbox registry
-│   │   ├── engine.py        # Autonomous agent execution loop
-│   │   ├── mesh.py          # Topological sort & Manhattan routing engine
-│   │   ├── studio.py        # Vibe Studio live edit & checkpoint backend
-│   │   ├── telemetry.py     # Real-time SSE packet broadcast engine
-│   │   └── tests/           # Backend, bots, and browser regressions (incl. test_bots.py)
-│   ├── bridge/              # Sandboxed local system bridge daemon
-│   ├── workflow/            # Standard 0-to-100 project templates
-│   └── runtime.env.example  # Configuration template
-├── docs/                    # Architectural specs, setup guides, and media
+│   │   ├── engine.py        # Autonomous agent execution loop & ModelRouter
+│   │   ├── mesh.py          # Topological sort, Manhattan routing & dynamic model discovery
+│   │   ├── showcase.html    # 5-chapter 3D Scroll-Storytelling showcase (/showcase)
+│   │   ├── start.sh         # Cross-platform launcher (Linux bwrap / macOS Seatbelt + Python 3.11+)
+│   │   └── tests/           # Backend, cross-platform, bots, and browser regressions
+│   ├── bridge/              # Sandboxed PC bridge (Bubblewrap on Linux / Seatbelt on macOS)
+│   ├── workflow/            # Standard 0-to-100 project templates & compiler
+│   └── runtime.env.example  # Non-secret configuration template
+├── docs/                    # Architectural specs, setup guides, and SVG/PNG assets
 │   ├── OVERVIEW.md          # Complete system specifications & vision
-│   ├── SETUP.md             # In-depth installation & systemd daemon guide
-│   └── assets/              # Architecture diagrams, screens, and demo GIFs
+│   ├── SETUP.md             # Linux & macOS setup guide
+│   └── assets/              # Obsidian Crimson hero banner, diagrams, and screens
+├── DESIGN_SYSTEM.md         # Obsidian Crimson visual, typographic & 3D shader contract
 ├── LICENSE                  # MIT Open Source License
 └── README.md                # Project documentation
 ```
@@ -181,10 +196,10 @@ K.R.Y.Z.E.N/
 
 ## 🛡️ Security & Sandboxing
 
-K.R.Y.Z.E.N is designed with strict boundaries:
-- **Sandbox Enforced**: Shell commands and code execution operate strictly within isolated Linux execution environments.
+K.R.Y.Z.E.N is designed with strict execution boundaries:
+- **Sandbox Enforced**: Shell commands, git operations, and `agy` invocations run inside **Bubblewrap (`bwrap`)** namespaces on Linux and **Seatbelt (`sandbox-exec`)** profiles on macOS, with network unshared by default (`KRYZEN_ALLOW_SANDBOX_NETWORK=0`).
 - **Credentials**: Pass provider keys and access tokens through the server process environment or a service credential manager. The app omits them from runtime settings and API responses.
-- **Privilege Separation**: System administration tasks require explicit configuration and controlled execution paths.
+- **Privilege Separation**: System administration tasks (`sudo`, `pkexec`) are blocked inside agent sandboxes and require explicit user authorization.
 
 ---
 
@@ -195,5 +210,5 @@ Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more details
 ---
 
 <p align="center">
-  Built with precision. Designed for engineers who demand Swiss craftsmanship in autonomous AI.
+  Built with Obsidian Crimson precision. Designed for engineers who demand craftsmanship in autonomous AI.
 </p>
