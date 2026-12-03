@@ -57,7 +57,7 @@ def get_bind_host():
 
 
 HOST, PORT = get_bind_host(), int(os.environ.get("JARVIS_PORT", "8780"))
-LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "::1", "jarvis.local", "agy.local", "studio.local", "devpilot.local"}
+LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "::1", "kryzen.local", "jarvis.local", "agy.local", "studio.local", "devpilot.local"}
 
 
 def is_allowed_ip(ip_str):
@@ -179,7 +179,7 @@ def test_model_provider(data):
     cfg = runtime_settings.get(mask_secrets=False)
     base_url = data.get("base_url") or cfg.get("openai_base_url") or "https://generativelanguage.googleapis.com/v1beta/openai/"
     api_key = runtime_settings.provider_key()
-    model = data.get("model") or cfg.get("tier_reasoning", "gemini-3.8-flash")
+    model = data.get("model") or cfg.get("tier_reasoning", "gemini-4-hydrogen-medium")
 
     t0 = time.time()
     try:
@@ -203,6 +203,29 @@ def test_model_provider(data):
                 return {"ok": False, "error": res.get("error") or res.get("stderr") or "Antigravity CLI probe failed"}
             return {"ok": True, "provider": "agy", "latency_ms": latency, "message": f"Antigravity CLI available: {res['stdout'].strip()}"}
         else:
+            available_models = []
+            headers = {"Content-Type": "application/json"}
+            if api_key:
+                headers["Authorization"] = f"Bearer {api_key}"
+
+            # Probe /models first on local or /v1 OpenAI-compatible bridges to surface live models.
+            clean_base = str(base_url).rstrip("/")
+            if clean_base.endswith("/chat/completions"):
+                clean_base = clean_base[: -len("/chat/completions")]
+            models_url = clean_base if clean_base.endswith("/models") else (
+                clean_base + "/models" if (clean_base.endswith("/v1") or "/v1/" in clean_base) else clean_base + "/v1/models"
+            )
+            try:
+                m_req = urllib.request.Request(models_url, headers=headers, method="GET")
+                with urllib.request.urlopen(m_req, timeout=2.5) as m_resp:
+                    m_data = json.loads(m_resp.read())
+                    available_models = [
+                        str(item.get("id")) for item in m_data.get("data", [])
+                        if isinstance(item, dict) and item.get("id")
+                    ]
+            except Exception:
+                available_models = []
+
             url = str(base_url).rstrip("/")
             if not url.endswith("/chat/completions"):
                 url += "/chat/completions"
@@ -211,16 +234,28 @@ def test_model_provider(data):
                 "messages": [{"role": "user", "content": "ping"}],
                 "max_tokens": 5
             }).encode()
-            headers = {"Content-Type": "application/json"}
-            if api_key:
-                headers["Authorization"] = f"Bearer {api_key}"
-            req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=6.0) as resp:
-                res_data = json.loads(resp.read())
-                latency = round((time.time() - t0) * 1000)
-                resp_model = res_data.get("model", model)
-                return {"ok": True, "provider": "openai", "latency_ms": latency, "model": resp_model,
-                        "message": f"API endpoint responded in {latency}ms (model: {resp_model})"}
+            try:
+                req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+                with urllib.request.urlopen(req, timeout=6.0) as resp:
+                    res_data = json.loads(resp.read())
+                    latency = round((time.time() - t0) * 1000)
+                    resp_model = res_data.get("model", model)
+                    out = {"ok": True, "provider": "openai", "latency_ms": latency, "model": resp_model,
+                           "message": f"API endpoint responded in {latency}ms (model: {resp_model})"}
+                    if available_models:
+                        out["available_models"] = available_models
+                    return out
+            except Exception as ping_err:
+                if available_models:
+                    latency = round((time.time() - t0) * 1000)
+                    return {
+                        "ok": True,
+                        "provider": "openai",
+                        "latency_ms": latency,
+                        "available_models": available_models,
+                        "message": f"Local /v1 bridge online ({len(available_models)} models available)",
+                    }
+                raise ping_err
     except urllib.error.HTTPError as e:
         latency = round((time.time() - t0) * 1000)
         try:
@@ -232,6 +267,50 @@ def test_model_provider(data):
     except Exception as ex:
         latency = round((time.time() - t0) * 1000)
         return {"ok": False, "latency_ms": latency, "error": str(ex)}
+
+
+def _v1_models_payload():
+    """Build an OpenAI-compatible ``/v1/models`` response listing live Antigravity and K.R.Y.Z.E.N models.
+
+    Combines live ``agy models`` metadata, configured local ``/v1`` bridge models, and K.R.Y.Z.E.N
+    specialist agent proxy routes so clients inspecting ``/v1/models`` see all available models.
+
+    @returns: Dict formatted as ``{"object": "list", "data": [...]}``.
+    """
+    data = []
+    seen = set()
+
+    def add_entry(entry):
+        mid = str(entry.get("id") or "").strip()
+        if not mid or mid in seen:
+            return
+        seen.add(mid)
+        data.append(entry)
+
+    # 1. Include live Antigravity CLI models with display labels.
+    try:
+        for item in engine.pc_bridge.discover_agy_models():
+            if isinstance(item, dict):
+                add_entry(dict(item))
+    except Exception:
+        pass
+
+    # 2. Include any additional models discovered via mesh.tool_models() (including local /v1 bridges).
+    try:
+        for mid in mesh.tool_models():
+            add_entry({"id": mid, "object": "model", "owned_by": "antigravity" if mid.startswith("agy/") else "local"})
+    except Exception:
+        pass
+
+    # 3. Expose K.R.Y.Z.E.N specialist agent proxy routes accepted by POST /v1/chat/completions.
+    try:
+        for a in engine.load_agents().values():
+            slug_name = a.name.lower().replace(" ", "-")
+            add_entry({"id": f"kryzen/{slug_name}", "object": "model", "owned_by": "kryzen"})
+    except Exception:
+        pass
+
+    return {"object": "list", "data": data}
 
 
 def test_browser_engine(body=None):
@@ -711,6 +790,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if u.path in ("/", "/index.html"):
                 return self.send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if u.path in ("/showcase", "/landing"):
+                showcase_file = HERE / "showcase.html"
+                if not showcase_file.is_file():
+                    return self.send(404, {"error": "showcase not found"})
+                return self.send(200, showcase_file.read_bytes(), "text/html; charset=utf-8")
             app_files = {
                 "/manifest.webmanifest": "application/manifest+json; charset=utf-8",
                 "/service-worker.js": "text/javascript; charset=utf-8",
@@ -727,6 +811,7 @@ class Handler(BaseHTTPRequestHandler):
                     ext = asset_path.suffix.lower()
                     mimes = {
                         ".js": "text/javascript; charset=utf-8",
+                        ".mjs": "text/javascript; charset=utf-8",
                         ".css": "text/css; charset=utf-8",
                         ".svg": "image/svg+xml",
                         ".json": "application/json; charset=utf-8",
@@ -745,6 +830,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/health":
                 return self.send(200, {"ok": True, "workspace_ready": any(mesh.AGENT_NOTES.glob("*.md")),
                                        "active_runs": sum(s.running for s in list(LIVE.values()))})
+            if u.path == "/v1/models":
+                return self.send(200, _v1_models_payload())
             if u.path == "/api/ax/status":
                 import shutil
                 import subprocess
@@ -1441,6 +1528,25 @@ class Handler(BaseHTTPRequestHandler):
         if u == "/api/bots/routine":
             bot_id = str(body.get("id", ""))
             return self.send(200, bots.add_or_update_routine(bot_id, body.get("routine", {})))
+        if u == "/api/bots/routine/run":
+            bot_id = str(body.get("id") or body.get("bot_id") or "")
+            routine_id = str(body.get("routine_id") or "")
+            slug = str(body.get("slug") or "")
+            try:
+                return self.send(200, bots.run_routine(bridge, bot_id, routine_id, slug=slug))
+            except ValueError as e:
+                return self.send(400, {"ok": False, "error": str(e)})
+            except Exception as e:
+                return self.send(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
+        if u == "/api/bots/routine/delete":
+            bot_id = str(body.get("id") or body.get("bot_id") or "")
+            routine_id = str(body.get("routine_id") or "")
+            try:
+                return self.send(200, bots.delete_routine(bot_id, routine_id))
+            except ValueError as e:
+                return self.send(400, {"ok": False, "error": str(e)})
+            except Exception as e:
+                return self.send(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
         if u == "/api/memory":
             slug = str(body.get("slug", ""))
             studio._project(bridge, slug)
@@ -1485,7 +1591,7 @@ class Handler(BaseHTTPRequestHandler):
                     helper = engine.Engine.__new__(engine.Engine)
                     helper.settings = runtime_settings.get()
                     helper.agents = {engine.ORCHESTRATOR: engine.AgentSpec(engine.ORCHESTRATOR,
-                                     "agy/gemini-3.8-flash", "", 1, [])}
+                                     "agy/gemini-4-hydrogen-medium", "", 1, [])}
                     raw = helper.quick(skills2.DRAFT_PROMPT + "\n\nRUN:\n" + skills2.run_digest(spans, reply),
                                        max_tokens=1600, label="skill draft")
                     return self.send(200, {"ok": True, "draft": skills2.save_draft(raw)})
@@ -1693,9 +1799,21 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
 
+class ThreadingHTTPServerV6(ThreadingHTTPServer):
+    """IPv6-enabled ``ThreadingHTTPServer`` for dual-stack loopback binding (``::1``)."""
+
+    address_family = socket.AF_INET6
+
+
 if __name__ == "__main__":
     if not is_loopback_host(HOST) and not os.environ.get("JARVIS_ACCESS_TOKEN"):
         raise SystemExit("Set JARVIS_ACCESS_TOKEN before enabling a non-loopback bind.")
     print(f"[jarvis] http://{HOST}:{PORT}", flush=True)
     threading.Thread(target=housekeeping, daemon=True, name="kryzen-housekeeping").start()
+    if HOST in ("127.0.0.1", "localhost"):
+        try:
+            v6_server = ThreadingHTTPServerV6(("::1", PORT), Handler)
+            threading.Thread(target=v6_server.serve_forever, daemon=True, name="kryzen-http-v6").start()
+        except OSError:
+            pass
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

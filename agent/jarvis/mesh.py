@@ -4,11 +4,15 @@ The notes in ~/Projects/devpilot/_DevPilot/Agents are the source of truth for th
 Saving here rewrites a note and runs build_workflow.py (Jarvis uses the result on its next message);
 """
 import json
+import os
 import re
 import subprocess
 import sys
 import time
 import threading
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 AGENT_DIR = Path(__file__).resolve().parent.parent
@@ -91,14 +95,121 @@ def catalog():
     return json.loads(f.read_text()) if f.exists() else {"tools": [], "placeholders": {}}
 
 
+DEFAULT_TOOL_MODELS = [
+    "agy/gemini-4-hydrogen-medium",
+    "agy/gemini-4-hydrogen-high",
+    "agy/gemini-4-hydrogen-low",
+    "agy/gemini-3.8-flash-high",
+    "agy/auto",
+]
+
+
+def _local_v1_models_url(base_url):
+    """Build a ``/v1/models`` URL if ``base_url`` targets localhost, else return ``""``.
+
+    @param base_url: Configured OpenAI-compatible base URL or completions endpoint.
+    @returns: Normalized ``/models`` URL for loopback bridges, or empty string for remote URLs.
+    """
+    raw = str(base_url or "").strip()
+    if not raw:
+        return ""
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        return ""
+    clean = raw.rstrip("/")
+    if clean.endswith("/chat/completions"):
+        clean = clean[: -len("/chat/completions")]
+    if clean.endswith("/models"):
+        return clean
+    if clean.endswith("/v1") or "/v1/" in clean:
+        return clean + "/models"
+    return clean + "/v1/models"
+
+
+def _fetch_local_v1_models():
+    """Fetch model IDs from a configured local ``/v1`` agy/OpenAI bridge endpoint.
+
+    @returns: List of model ID strings reported by ``GET <base_url>/models``.
+    """
+    candidates = []
+    for env_key in ("KRYZEN_AGY_BRIDGE_URL", "OPENAI_BASE_URL"):
+        if os.environ.get(env_key):
+            candidates.append(os.environ[env_key])
+    try:
+        import runtime_settings
+        cfg_url = runtime_settings.get().get("openai_base_url", "")
+        if cfg_url:
+            candidates.append(cfg_url)
+    except Exception:
+        pass
+
+    ids = []
+    for base in candidates:
+        url = _local_v1_models_url(base)
+        if not url:
+            continue
+        try:
+            headers = {}
+            api_key = ""
+            try:
+                import runtime_settings
+                api_key = runtime_settings.provider_key()
+            except Exception:
+                pass
+            if api_key:
+                headers["Authorization"] = f"Bearer {api_key}"
+            req = urllib.request.Request(url, headers=headers, method="GET")
+            with urllib.request.urlopen(req, timeout=1.5) as resp:
+                payload = json.loads(resp.read())
+            for item in payload.get("data", []):
+                if isinstance(item, dict) and item.get("id"):
+                    ids.append(str(item["id"]))
+        except Exception:
+            continue
+    return ids
+
+
 def tool_models():
-    """Models that run through the Antigravity CLI (no external APIs)."""
-    return [
-        "agy/gemini-3.8-flash",
-        "agy/gemini-3-flash",
-        "agy/gemini-3-pro",
-        "agy/auto",
-    ]
+    """Return available Antigravity and local ``/v1`` bridge models, deduplicated in priority order.
+
+    Combines any models advertised by a configured localhost ``/v1/models`` bridge with live
+    ``agy models`` discovery via ``pc_bridge.discover_agy_models()``, falling back to
+    ``DEFAULT_TOOL_MODELS`` when offline or unconfigured.
+
+    @returns: Ordered list of unique model ID strings.
+    """
+    ordered = []
+    seen = set()
+
+    def add(model_id):
+        m = str(model_id or "").strip()
+        if m and m not in seen:
+            seen.add(m)
+            ordered.append(m)
+
+    # 1. Check any configured local /v1 bridge endpoint first.
+    for mid in _fetch_local_v1_models():
+        add(mid)
+
+    # 2. Query live `agy models` via pc_bridge (cached 60s, falls back gracefully).
+    try:
+        bridge_dir = str(AGENT_DIR / "bridge")
+        if bridge_dir not in sys.path:
+            sys.path.insert(0, bridge_dir)
+        import pc_bridge
+        for entry in pc_bridge.discover_agy_models():
+            if isinstance(entry, dict) and entry.get("id"):
+                add(entry["id"])
+    except Exception:
+        pass
+
+    # 3. Always retain defaults if discovery returned nothing, and keep agy/auto present.
+    if not ordered:
+        for mid in DEFAULT_TOOL_MODELS:
+            add(mid)
+    elif "agy/auto" not in seen:
+        add("agy/auto")
+    return ordered
 
 
 def skills():

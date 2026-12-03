@@ -37,7 +37,7 @@ class BotsModuleTests(unittest.TestCase):
             "id": "custom-agent",
             "name": "Custom Agent",
             "role": "API Tester",
-            "model": "agy/gemini-3.8-flash",
+            "model": "agy/gemini-4-hydrogen-medium",
             "color": "green",
             "instructions": "Test instructions",
             "memory_scope": "isolated",
@@ -49,14 +49,14 @@ class BotsModuleTests(unittest.TestCase):
         retrieved = bots.get_bot("custom-agent")
         self.assertEqual(retrieved["name"], "Custom Agent")
         self.assertEqual(retrieved["role"], "API Tester")
-        self.assertEqual(retrieved["model"], "agy/gemini-3.8-flash")
+        self.assertEqual(retrieved["model"], "agy/gemini-4-hydrogen-medium")
 
     def test_delete_bot(self):
         new_bot = {
             "id": "to-delete",
             "name": "Deletable Agent",
             "role": "Temporary",
-            "model": "agy/gemini-3.8-flash",
+            "model": "agy/gemini-4-hydrogen-medium",
             "is_default": False,
         }
         bots.save_bot(new_bot)
@@ -91,6 +91,138 @@ class BotsModuleTests(unittest.TestCase):
             self.assertTrue(mock_agy.called)
             self.assertEqual(res.get("id"), "job-123")
             self.assertEqual(res.get("bot_id"), "fullstack-builder")
+
+    def test_run_bot_success_error_and_kwargs(self):
+        """Verify run_bot sets ok properly on job_id vs bridge error and forwards bot_id/agent kwargs.
+
+        @returns: None.
+        """
+        fake_bridge = MagicMock()
+        with patch("codetools.agy", return_value={"job_id": "job-456"}) as mock_agy:
+            res = bots.run_bot(fake_bridge, "fullstack-builder", "Implement endpoint", slug="")
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["job_id"], "job-456")
+            self.assertEqual(res["id"], "job-456")
+            self.assertEqual(res["bot_id"], "fullstack-builder")
+            self.assertEqual(res["bot_name"], "Full-Stack Engineer")
+            _, kwargs = mock_agy.call_args
+            self.assertEqual(kwargs["slug"], "")
+            self.assertEqual(kwargs["bot_id"], "fullstack-builder")
+            self.assertEqual(kwargs["agent"], "Full-Stack Engineer")
+
+        with patch("codetools.agy", return_value={"error": "bridge unavailable"}):
+            err_res = bots.run_bot(fake_bridge, "fullstack-builder", "Implement endpoint", slug="")
+            self.assertFalse(err_res["ok"])
+            self.assertEqual(err_res["error"], "bridge unavailable")
+            self.assertEqual(err_res["bot_id"], "fullstack-builder")
+
+        with patch("codetools.agy", return_value={"job_id": "job-err", "error": "timeout"}):
+            mixed_res = bots.run_bot(fake_bridge, "fullstack-builder", "Implement endpoint", slug="")
+            self.assertFalse(mixed_res["ok"])
+
+    def test_codetools_agy_empty_slug_fallback(self):
+        """Verify codetools.agy and run_bot work cleanly with empty slug using WORKSPACE.
+
+        @returns: None.
+        """
+        import codetools
+        captured = {}
+
+        def fake_bridge(path, body):
+            captured["path"] = path
+            captured["body"] = body
+            return {"job_id": "job-empty-slug"}
+
+        res = bots.run_bot(fake_bridge, "fullstack-builder", "Inspect workspace", slug="")
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["job_id"], "job-empty-slug")
+        self.assertEqual(captured["path"], "/agy")
+        self.assertEqual(captured["body"]["cwd"], codetools.WORKSPACE)
+        self.assertEqual(captured["body"]["bot_id"], "fullstack-builder")
+        self.assertEqual(captured["body"]["agent"], "Full-Stack Engineer")
+
+    def test_routine_add_run_delete_lifecycle(self):
+        """Verify full add_or_update_routine, run_routine, and delete_routine round-trip lifecycle.
+
+        @returns: None.
+        """
+        created = bots.add_or_update_routine(
+            "fullstack-builder",
+            {
+                "id": "rt-cycle",
+                "title": "Cycle Check",
+                "schedule": "0 * * * *",
+                "prompt": "Check build health",
+            },
+        )
+        self.assertTrue(created["ok"])
+
+        updated = bots.add_or_update_routine(
+            "fullstack-builder",
+            {
+                "id": "rt-cycle",
+                "title": "Cycle Check v2",
+                "schedule": "0 * * * *",
+                "prompt": "Check build health thoroughly",
+            },
+        )
+        self.assertTrue(updated["ok"])
+        routines = [r for r in bots.get_bot("fullstack-builder")["routines"] if r["id"] == "rt-cycle"]
+        self.assertEqual(len(routines), 1)
+        self.assertEqual(routines[0]["title"], "Cycle Check v2")
+
+        fake_bridge = MagicMock()
+        with patch("codetools.agy", return_value={"job_id": "job-rt-1"}) as mock_agy:
+            run_res = bots.run_routine(fake_bridge, "fullstack-builder", "rt-cycle", slug="")
+            self.assertTrue(run_res["ok"])
+            self.assertEqual(run_res["job_id"], "job-rt-1")
+            self.assertEqual(run_res["routine_id"], "rt-cycle")
+            self.assertEqual(run_res["routine_title"], "Cycle Check v2")
+            self.assertIn("Check build health thoroughly", mock_agy.call_args.kwargs["prompt"])
+
+        refreshed = next(r for r in bots.get_bot("fullstack-builder")["routines"] if r["id"] == "rt-cycle")
+        self.assertIsNotNone(refreshed["last_run"])
+
+        deleted = bots.delete_routine("fullstack-builder", "rt-cycle")
+        self.assertTrue(deleted["ok"])
+        self.assertEqual(deleted["deleted_routine"], "rt-cycle")
+        self.assertNotIn("rt-cycle", [r["id"] for r in bots.get_bot("fullstack-builder")["routines"]])
+
+        with self.assertRaises(ValueError):
+            bots.delete_routine("fullstack-builder", "rt-cycle")
+
+    def test_get_bot_computer_diagnostics_and_job_filtering(self):
+        """Verify get_bot_computer returns sandbox, browser, cwd, memory_scope, and filtered recent_jobs.
+
+        @returns: None.
+        """
+        import codetools
+
+        def fake_bridge(path, body):
+            if path == "/jobs/list":
+                return {
+                    "jobs": [
+                        {"id": "j1", "bot_id": "fullstack-builder", "started": 100, "running": False},
+                        {"id": "j2", "agent": "Full-Stack Engineer", "started": 200, "running": True},
+                        {"id": "j3", "bot_id": "qa-verifier", "agent": "QA & E2E Verifier", "started": 300, "running": True},
+                    ]
+                }
+            if path == "/browser/status":
+                return {"active_engine": "obscura", "obscura": {"available": True}}
+            return {}
+
+        diag = bots.get_bot_computer(fake_bridge, "fullstack-builder", slug="")
+        self.assertTrue(diag["ok"])
+        self.assertEqual(diag["bot_id"], "fullstack-builder")
+        self.assertEqual(diag["status"], "running")
+        self.assertEqual(diag["cwd"], codetools.WORKSPACE)
+        self.assertEqual(diag["memory_scope"], "isolated")
+        self.assertEqual(diag["sandbox"]["type"], "bubblewrap")
+        self.assertTrue(diag["sandbox"]["isolated"])
+        self.assertIn("bwrap_available", diag["sandbox"])
+        self.assertTrue(diag["browser"]["available"])
+        self.assertEqual(diag["browser"]["engine"], "obscura")
+        self.assertEqual([j["id"] for j in diag["recent_jobs"]], ["j2", "j1"])
 
 
 class BotsHttpServerTests(unittest.TestCase):
@@ -144,7 +276,7 @@ class BotsHttpServerTests(unittest.TestCase):
             "id": "qa-api-tester",
             "name": "QA API Tester",
             "role": "API Verification",
-            "model": "agy/gemini-3.8-flash",
+            "model": "agy/gemini-4-hydrogen-medium",
             "color": "green",
             "instructions": "Test APIs with rigor",
             "memory_scope": "isolated",

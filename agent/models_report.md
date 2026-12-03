@@ -4,9 +4,9 @@ All agents in Jarvis run directly on the **Antigravity CLI** (`agy`). No third-p
 
 | Model / Agent | CLI Native | Tool Calling | Subagent Delegation | Status |
 |---|---|---|---|---|
-| `agy/gemini-3.8-flash` | ✅ | ✅ | ✅ | Active (Default) |
-| `agy/gemini-3-flash` | ✅ | ✅ | ✅ | Verified |
-| `agy/gemini-3-pro` | ✅ | ✅ | ✅ | Verified |
+| `agy/gemini-4-hydrogen-medium` | ✅ | ✅ | ✅ | Active (Default) |
+| `agy/gemini-4-hydrogen-high` | ✅ | ✅ | ✅ | Verified |
+| `agy/gemini-4-hydrogen-low` | ✅ | ✅ | ✅ | Verified |
 | `agy/auto` | ✅ | ✅ | ✅ | Verified |
 
 - **Permissions**: Strict permission boundaries by default; scoped access via runtime settings.

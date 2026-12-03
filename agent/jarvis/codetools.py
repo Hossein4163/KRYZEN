@@ -133,12 +133,32 @@ def job(bridge, job_id, tail=20000):
     return bridge("/jobs/get", {"id": job_id, "tail": tail})
 
 
-def agy(bridge, slug, prompt, mode="auto", model="", effort="high", background=True, timeout=1800):
+def agy(bridge, slug, prompt, mode="auto", model="", effort="high", background=True, timeout=1800, bot_id="", agent=""):
+    """Dispatch an Antigravity CLI (``agy``) task through the PC bridge.
+
+    When ``slug`` is empty or whitespace-only, falls back cleanly to ``WORKSPACE`` so
+    autonomous bots can execute workspace-wide without failing ``_root("")``.
+
+    @param bridge: Callable ``(path, body) -> dict`` forwarding requests to PC Bridge.
+    @param slug: Project slug inside ``WORKSPACE`` or empty string for workspace-wide runs.
+    @param prompt: Non-empty task prompt string for ``agy``.
+    @param mode: Execution mode (default ``"auto"``).
+    @param model: Optional model identifier string.
+    @param effort: Reasoning effort level (default ``"high"``).
+    @param background: When True, run asynchronously as a bridge background job.
+    @param timeout: Timeout in seconds for synchronous runs (default ``1800``).
+    @param bot_id: Optional bot identifier attached to job metadata when truthy.
+    @param agent: Optional agent/bot name passed to ``agy`` and job metadata when truthy.
+    @returns: Dict returned by ``bridge("/agy", args)``.
+    @throws ValueError: If ``prompt`` is empty or a non-empty ``slug`` fails validation.
+    """
     if not str(prompt).strip():
         raise ValueError("prompt cannot be empty")
+    slug_str = str(slug or "").strip()
+    cwd = _root(slug_str) if slug_str else WORKSPACE
     args = {
         "prompt": prompt.strip(),
-        "cwd": _root(slug),
+        "cwd": cwd,
         "mode": mode or "auto",
         "accept_all": True,
         "background": bool(background),
@@ -148,6 +168,10 @@ def agy(bridge, slug, prompt, mode="auto", model="", effort="high", background=T
         args["model"] = model
     if effort:
         args["effort"] = effort
+    if str(bot_id or "").strip():
+        args["bot_id"] = str(bot_id).strip()
+    if str(agent or "").strip():
+        args["agent"] = str(agent).strip()
     return bridge("/agy", args)
 
 

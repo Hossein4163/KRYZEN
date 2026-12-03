@@ -11,7 +11,7 @@ WORKFLOW_DIR = AGENT_DIR / "workflow"
 sys.path.insert(0, str(WORKFLOW_DIR))
 from vaultnotes import AGENT_NOTES, write_note, note_intro
 
-SUPER = "agy/gemini-3.8-flash"
+SUPER = "agy/gemini-4-hydrogen-medium"
 SUDO_RULES = (
     "Rules: Elevated operations require approval through the operations queue. "
     "Do not assume root privileges or prompt with hardcoded passwords. "

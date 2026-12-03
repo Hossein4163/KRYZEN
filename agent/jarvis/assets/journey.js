@@ -117,7 +117,77 @@
     return {d: routePath(points), rev: routePath([...points].reverse())};
   }
 
+  /**
+   * Dispatches a CustomEvent on window for synchronizing external mesh consumers (e.g. 3D Spatial view).
+   * @param {string} name - CustomEvent name to dispatch.
+   * @param {Object} detail - Event payload object.
+   * @returns {void}
+   */
+  function emitMeshEvent(name, detail) {
+    try {
+      window.dispatchEvent(new CustomEvent(name, {detail}));
+    } catch (_) {
+      // Ignore event dispatch failures in restricted environments.
+    }
+  }
+
+  /**
+   * Persists agent configuration changes through /api/mesh/save.
+   * @param {Object} payload - Partial or full agent record including required `name`.
+   * @returns {Promise<Object>} Server JSON response envelope.
+   * @throws {Error} When the HTTP request fails or returns invalid JSON.
+   */
+  async function postMeshSave(payload) {
+    if (typeof window.api === 'function') return window.api('/api/mesh/save', payload);
+    const response = await fetch('/api/mesh/save', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-Jarvis': '1'},
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) {
+      let errBody = null;
+      try { errBody = await response.json(); } catch (_) {}
+      return errBody || {ok: false, errors: [`HTTP ${response.status}`]};
+    }
+    return response.json();
+  }
+
+  /**
+   * Returns a serializable snapshot of the current mesh topology, stages, active/done agents, gates, and step telemetry.
+   * @returns {{agents: Array<Object>, stages: Array<Object>, active: Array<string>, done: Array<string>, gates: Object, calls: Object, steps: Object, selected: (string|null)}}
+   */
+  function getState() {
+    return {
+      agents: agents.map(a => ({
+        ...a,
+        stageId: nodes[a.name]?.stage?.id || null,
+        x: nodes[a.name]?.x ?? 0,
+        y: nodes[a.name]?.y ?? 0
+      })),
+      stages: stages.map(s => ({
+        id: s.id,
+        label: s.label,
+        pct: s.pct,
+        x: s.x,
+        y: s.y,
+        agents: (s.agents || []).map(a => a.name)
+      })),
+      active: [...live.keys()],
+      done: [...done],
+      gates: {...gates},
+      calls: {...calls},
+      steps: {...steps},
+      selected: drawerEl && !drawerEl.hidden ? (drawerEl.dataset.agent || null) : null
+    };
+  }
+
   /* ---------- render main mesh ---------- */
+  /**
+   * Renders the full hexagonal agent mesh and synchronizes external listeners.
+   * @param {Array<Object>} list - Configured agent descriptors.
+   * @param {Object} [opts={}] - Render options (`open` callback and `colors` map).
+   * @returns {void}
+   */
   function render(list, opts = {}) {
     agents = list || [];
     onOpen = opts.open || onOpen;
@@ -232,6 +302,7 @@
     updateFill();
     showInfo(null);
     fit();
+    emitMeshEvent('kryzen:mesh-state', getState());
   }
 
   function drawStage(parent, s, orch, mask) {
@@ -391,6 +462,12 @@
   }
 
   /* ---------- Stage Gate Breakers ---------- */
+  /**
+   * Updates stage gate breaker state on the SVG graph and emits a state sync event.
+   * @param {string} project - Active project slug.
+   * @param {Object} values - Map of stage id to boolean locked state.
+   * @returns {void}
+   */
   function setGates(project, values) {
     gateProject = project;
     for (const stage of STAGES) gates[stage.id] = Boolean(values?.[stage.id]);
@@ -403,6 +480,7 @@
       const label = node.querySelector('text');
       label.textContent = locked ? 'HOLD' : 'GATE';
     }
+    emitMeshEvent('kryzen:mesh-state', getState());
   }
 
   async function toggleGate(stage) {
@@ -423,6 +501,10 @@
   }
 
   /* ---------- Slide-over Agent Technical Inspector ---------- */
+  /**
+   * Closes the slide-over agent inspector drawer and notifies listeners.
+   * @returns {void}
+   */
   function closeDrawer() {
     if (!drawerEl) return;
     drawerEl.style.display = 'none';
@@ -431,8 +513,16 @@
     drawerEl.classList.add('hidden');
     drawerEl.hidden = true;
     drawerEl.dataset.agent = '';
+    emitMeshEvent('kryzen:mesh-select', {agent: null, name: null, closed: true});
   }
 
+  /**
+   * Opens the technical inspector drawer for an agent node with config & cell anatomy tabs.
+   * @param {Object} agent - Agent descriptor object.
+   * @param {Object} node - Rendered mesh node metadata for the agent.
+   * @param {string} [initialTab='config'] - Initial inspector tab ('config' or 'anatomy').
+   * @returns {void}
+   */
   function openAgentInspector(agent, node, initialTab = 'config') {
     if (!drawerEl) return onOpen(agent.name);
     // If clicking the same open agent with same tab, toggle closed
@@ -461,8 +551,29 @@
     ];
 
     let currentTab = initialTab || 'config';
+    emitMeshEvent('kryzen:mesh-select', {
+      agent: {...a},
+      name: a.name,
+      stage: node?.stage?.id || null,
+      tab: currentTab
+    });
+
+    const presetLabels = {
+      'agy/gemini-4-hydrogen-medium': 'gemini-4-hydrogen-medium (Active Default)',
+      'agy/gemini-4-hydrogen-high': 'gemini-4-hydrogen-high (Deep Reasoning)',
+      'agy/gemini-4-hydrogen-low': 'gemini-4-hydrogen-low (Low Latency)',
+      'agy/auto': 'agy/auto (Auto Routing)',
+      'ollama/qwen2.5-coder': 'ollama/qwen2.5-coder (Local Offline)'
+    };
 
     function renderDrawerContent() {
+      const configuredModels = Array.isArray(window.cfg?.models) ? window.cfg.models : [];
+      const modelOptions = Array.from(new Set([
+        a.model,
+        ...configuredModels,
+        ...Object.keys(presetLabels)
+      ].filter(Boolean)));
+
       drawerEl.innerHTML = `
         <button type="button" class="jr-drawer-tab" id="jrDrawerTab" title="Collapse inspector panel" aria-label="Collapse inspector">›</button>
         <div class="jr-drawer-head">
@@ -496,10 +607,7 @@
             <div class="jr-drawer-field">
               <label>MODEL TIER & HOT-SWAP</label>
               <select id="jrModelSwap">
-                <option value="gemini-3.8-flash">gemini-3.8-flash (Reasoning Tier)</option>
-                <option value="gemini-3-flash">gemini-3-flash (Fast Tier)</option>
-                <option value="claude-3.5-sonnet">claude-3.5-sonnet (High-Capability)</option>
-                <option value="ollama/qwen2.5-coder">ollama/qwen2.5-coder (Local Offline)</option>
+                ${modelOptions.map(m => `<option value="${esc(m)}" ${m === a.model ? 'selected' : ''}>${esc(presetLabels[m] || m)}</option>`).join('')}
               </select>
             </div>
             <div class="jr-drawer-field">
@@ -577,8 +685,33 @@
       }
       const swapSelect = drawerEl.querySelector('#jrModelSwap');
       if (swapSelect) {
-        swapSelect.onchange = e => {
-          if (window.toast) window.toast(`✓ Agent ${short(a)} model set to ${e.target.value}`, 'ok');
+        swapSelect.onchange = async e => {
+          const prevModel = a.model || '';
+          const nextModel = e.target.value;
+          swapSelect.disabled = true;
+          try {
+            const res = await postMeshSave({name: a.name, model: nextModel});
+            if (!res || !res.ok) {
+              const reason = (res?.errors || [res?.error || 'Could not update model']).join(' ');
+              throw new Error(reason);
+            }
+            a.model = nextModel;
+            if (typeof cfg !== 'undefined' && Array.isArray(cfg?.agents)) {
+              const match = cfg.agents.find(x => x.name === a.name);
+              if (match) match.model = nextModel;
+            }
+            if (Array.isArray(window.cfg?.agents)) {
+              const match = window.cfg.agents.find(x => x.name === a.name);
+              if (match) match.model = nextModel;
+            }
+            emitMeshEvent('kryzen:mesh-state', getState());
+            window.toast?.(`✓ Agent ${short(a)} model set to ${nextModel}`, 'ok');
+          } catch (err) {
+            swapSelect.value = prevModel;
+            window.toast?.(err?.message || 'Failed to swap model', 'err');
+          } finally {
+            swapSelect.disabled = false;
+          }
         };
       }
 
@@ -715,6 +848,12 @@
   }
 
   /* ---------- live run & SSE Telemetry methods ---------- */
+  /**
+   * Marks an agent as active (in-flight) or done in the mesh and notifies listeners.
+   * @param {string} name - Agent name.
+   * @param {boolean} on - True when active, false when completed.
+   * @returns {void}
+   */
   function setActive(name, on) {
     const n = nodes[name];
     if (on) {
@@ -733,16 +872,37 @@
       done.add(name);
     }
     updateFill();
+    emitMeshEvent('kryzen:mesh-state', getState());
   }
 
+  /**
+   * Fires a directional telemetry packet along an agent's mesh route and emits a step event.
+   * @param {string} name - Agent name.
+   * @param {('out'|'in')} dir - Packet direction.
+   * @param {string} [labelText] - Optional packet badge label.
+   * @returns {void}
+   */
   function burst(name, dir, labelText) {
     const n = nodes[name];
+    emitMeshEvent('kryzen:mesh-step', {
+      type: 'burst',
+      name,
+      agent: name,
+      dir,
+      label: labelText || (dir === 'out' ? `${short(n?.agent || name).toUpperCase()}` : 'DONE')
+    });
     if (!n || n.main || document.hidden || reduced.matches) return;
     const r = routeFor(n);
     const d = dir === 'out' ? r.d : r.rev;
     packet(liveLayer, d, dir === 'out' ? 'jr-dot-req' : 'jr-dot-res', labelText || (dir === 'out' ? `${short(n.agent).toUpperCase()}` : 'DONE'));
   }
 
+  /**
+   * Updates the call counter display for an agent and emits a step telemetry event.
+   * @param {string} name - Agent name.
+   * @param {number} count - Total model/tool call count for the current run.
+   * @returns {void}
+   */
   function setCalls(name, count) {
     calls[name] = count;
     const n = nodes[name];
@@ -750,8 +910,16 @@
       n.metricEl.classList.remove('jr-m-skills');
       n.metricEl.textContent = `${count} calls`;
     }
+    emitMeshEvent('kryzen:mesh-step', {type: 'calls', name, agent: name, calls: count});
   }
 
+  /**
+   * Updates an agent's step progress bar and emits a step telemetry event.
+   * @param {string} name - Agent name.
+   * @param {number} step - Current step index.
+   * @param {number} max - Maximum step budget.
+   * @returns {void}
+   */
   function setStep(name, step, max) {
     steps[name] = {step, max};
     const n = nodes[name];
@@ -759,39 +927,64 @@
       const pct = Math.max(0, Math.min(1, step / max)) * AGENT_BAR_WIDTH;
       n.barEl.setAttribute('width', String(pct));
     }
+    emitMeshEvent('kryzen:mesh-step', {type: 'step', name, agent: name, step, max});
   }
 
+  /**
+   * Updates an agent's live tool ticker label and emits a step telemetry event.
+   * @param {string} name - Agent name.
+   * @param {string} text - Short active tool or status text.
+   * @returns {void}
+   */
   function setLiveTicker(name, text) {
     const n = nodes[name];
     if (n?.tickerEl) {
       n.tickerEl.textContent = fitCellText(text, '11px');
     }
+    emitMeshEvent('kryzen:mesh-step', {type: 'ticker', name, agent: name, ticker: text});
   }
 
+  /**
+   * Activates the QA-to-Build feedback retry loop indicator and emits a step telemetry event.
+   * @param {number} attempt - Current retry attempt number.
+   * @returns {void}
+   */
   function onRetry(attempt) {
     if (nodes._loopTrack) {
       nodes._loopTrack.el.classList.add('active');
       nodes._loopTrack.txt.textContent = `RETRY ${attempt}/3`;
       packet(liveLayer, nodes._loopTrack.path, 'jr-dot-req', `RETRY ${attempt}/3`);
     }
+    emitMeshEvent('kryzen:mesh-step', {type: 'retry', attempt});
   }
 
+  /**
+   * Resets all live/completed mesh execution states, progress bars, tickers, and skill labels.
+   * @returns {void}
+   */
   function resetRun() {
-    done.forEach(name => {
-      const n = nodes[name];
-      n?.el?.classList.remove('done');
-      n?.barEl?.setAttribute('width', '0');
-      if (n?.callsEl) {
-        const tools = (n.agent.tools || []).filter(tool => tool.kind !== 'agent').length;
-        n.callsEl.textContent = `${tools} tools · ${(n.agent.skills || []).length} skills`;
+    live.forEach(routeG => routeG?.remove());
+    live.clear();
+    Object.entries(nodes).forEach(([key, n]) => {
+      if (key === '_loopTrack' || !n) return;
+      n.el?.classList.remove('active', 'done');
+      n.barEl?.setAttribute('width', '0');
+      if (n.tickerEl) n.tickerEl.textContent = '';
+      if (n.metricEl && n.agent) {
+        const skills = (n.agent.skills || []).length;
+        n.metricEl.classList.add('jr-m-skills');
+        n.metricEl.textContent = `${skills} skills`;
       }
     });
     done.clear();
+    for (const k of Object.keys(calls)) delete calls[k];
+    for (const k of Object.keys(steps)) delete steps[k];
     if (nodes._loopTrack) {
       nodes._loopTrack.el.classList.remove('active');
       nodes._loopTrack.txt.textContent = 'Feedback';
     }
     updateFill();
+    emitMeshEvent('kryzen:mesh-state', getState());
   }
 
   /* ---------- initialization ---------- */
@@ -996,6 +1189,7 @@
     fit,
     closeDrawer,
     openAgentInspector,
+    getState,
     openAnatomy: (agentName) => {
       const a = (agentName && agents.find(x => x.name === agentName)) || agents.find(x => x.orchestrator) || agents[0];
       const n = nodes[a?.name] || Object.values(nodes)[0];

@@ -211,7 +211,7 @@ class EngineTests(unittest.TestCase):
 class BridgeTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.project = self.root / "example-project"
         self.project.mkdir()
         self.patches = [patch.object(pc, "WORKSPACE", self.root),

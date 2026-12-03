@@ -6,6 +6,7 @@ and native compatibility with Antigravity CLI (agy) and K.R.Y.Z.E.N REST API.
 import json
 import os
 import re
+import shutil
 import time
 from pathlib import Path
 
@@ -42,7 +43,7 @@ DEFAULT_BOTS = [
         "description": "Decomposes user requirements into architectural milestones, enforces stage gates, coordinates specialists, and validates handoffs.",
         "color": "red",
         "avatar": "compass",
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "thinking_level": "high",
         "memory_scope": "shared",
         "sandbox_type": "bubblewrap",
@@ -72,7 +73,7 @@ DEFAULT_BOTS = [
         "description": "Writes production-ready backend and frontend code, database schemas, Clean Architecture layers, and unit tests with zero fluff.",
         "color": "blue",
         "avatar": "code",
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "thinking_level": "high",
         "memory_scope": "isolated",
         "sandbox_type": "bubblewrap",
@@ -92,7 +93,7 @@ DEFAULT_BOTS = [
         "description": "Engineers high-contrast Swiss-Modernist interfaces, design token architectures, tactile Framer Motion spring physics, and responsive layouts.",
         "color": "purple",
         "avatar": "palette",
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "thinking_level": "medium",
         "memory_scope": "isolated",
         "sandbox_type": "bubblewrap",
@@ -112,7 +113,7 @@ DEFAULT_BOTS = [
         "description": "Executes automated test suites, Obscura V8 and Chromium headless visual regression, DOM assertions, and network contract auditing.",
         "color": "green",
         "avatar": "activity",
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "thinking_level": "medium",
         "memory_scope": "isolated",
         "sandbox_type": "bubblewrap",
@@ -141,7 +142,7 @@ DEFAULT_BOTS = [
         "description": "Maintains Bubblewrap sandboxing, multi-stage Docker builds, systemd services, OWASP security reviews, and secret confinement.",
         "color": "yellow",
         "avatar": "server",
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "thinking_level": "high",
         "memory_scope": "shared",
         "sandbox_type": "bubblewrap",
@@ -161,7 +162,7 @@ DEFAULT_BOTS = [
         "description": "Generates Schema.org JSON-LD structured data, dynamic XML sitemaps, OpenGraph metadata, crawl audits, and technical writer briefs.",
         "color": "orange",
         "avatar": "sparkles",
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "thinking_level": "medium",
         "memory_scope": "shared",
         "sandbox_type": "bubblewrap",
@@ -264,7 +265,7 @@ def save_bot(bot_data: dict) -> dict:
         "description": str(bot_data.get("description", "")),
         "color": str(bot_data.get("color", "blue")),
         "avatar": str(bot_data.get("avatar", "compass")),
-        "model": str(bot_data.get("model", "agy/gemini-3.8-flash")),
+        "model": str(bot_data.get("model", "agy/gemini-4-hydrogen-medium")),
         "thinking_level": str(bot_data.get("thinking_level", "high")),
         "memory_scope": str(bot_data.get("memory_scope", "isolated")),
         "sandbox_type": str(bot_data.get("sandbox_type", "bubblewrap")),
@@ -302,7 +303,17 @@ def delete_bot(bot_id: str) -> dict:
 
 
 def run_bot(bridge, bot_id: str, prompt: str, slug: str = "", mode: str = "auto", background: bool = True) -> dict:
-    """Run an autonomous task with the specified bot via Antigravity CLI (agy) or bridge."""
+    """Run an autonomous task with the specified bot via Antigravity CLI (agy) or bridge.
+
+    @param bridge: Callable ``(path, body) -> dict`` used to communicate with PC Bridge.
+    @param bot_id: Identifier of the configured bot to execute as.
+    @param prompt: Non-empty task prompt string.
+    @param slug: Optional project slug inside the workspace; empty runs workspace-wide.
+    @param mode: Execution mode passed to ``agy`` (default ``"auto"``).
+    @param background: When True, dispatch asynchronously and return a job handle.
+    @returns: Normalized result dict with ``ok`` (bool), ``bot_id``, ``bot_name``, and bridge fields.
+    @throws ValueError: If the bot does not exist or ``prompt`` is empty.
+    """
     bot = get_bot(bot_id)
     if not prompt or not str(prompt).strip():
         raise ValueError("Prompt cannot be empty")
@@ -316,7 +327,7 @@ def run_bot(bridge, bot_id: str, prompt: str, slug: str = "", mode: str = "auto"
     )
     formatted_prompt = f"{system_intro}\nTask:\n{prompt.strip()}"
 
-    model = bot.get("model", "agy/gemini-3.8-flash")
+    model = bot.get("model", "agy/gemini-4-hydrogen-medium")
     effort = bot.get("thinking_level", "high")
 
     # Dispatches directly through codetools.agy to Antigravity CLI in sandbox
@@ -328,55 +339,107 @@ def run_bot(bridge, bot_id: str, prompt: str, slug: str = "", mode: str = "auto"
         model=model,
         effort=effort,
         background=background,
+        bot_id=bot["id"],
+        agent=bot["name"],
     )
+    if not isinstance(res, dict):
+        res = {"error": "invalid response from bridge"}
+    else:
+        res = dict(res)
+
+    job_id = res.get("job_id") or res.get("id")
+    if job_id:
+        res.setdefault("id", job_id)
+        res.setdefault("job_id", job_id)
+    has_success = bool(res.get("job_id") or res.get("exit_code") == 0 or res.get("ok"))
+    res["ok"] = bool(has_success and not res.get("error"))
     res["bot_id"] = bot["id"]
     res["bot_name"] = bot["name"]
     return res
 
 
 def get_bot_computer(bridge, bot_id: str, slug: str = "") -> dict:
-    """Inspect the bot's computer sandbox environment, recent file actions, and jobs."""
+    """Inspect the bot's sandbox diagnostics, browser readiness, memory scope, and recent jobs.
+
+    @param bridge: Optional callable ``(path, body) -> dict`` forwarding requests to PC Bridge.
+    @param bot_id: Identifier of the configured bot to inspect.
+    @param slug: Optional project slug; defaults to workspace root when omitted.
+    @returns: Dict containing ``ok``, ``bot_id``, ``bot_name``, ``status``, ``sandbox``,
+        ``cwd``, ``browser``, ``memory_scope``, and ``recent_jobs``.
+    @throws ValueError: If the bot does not exist or a non-empty ``slug`` is invalid.
+    """
     bot = get_bot(bot_id)
     import codetools
-    cwd = codetools._root(slug) if slug else str(Path.home() / "Projects" / "devpilot")
+    cwd = codetools._root(slug) if str(slug or "").strip() else codetools.WORKSPACE
 
-    # Get recent jobs
+    # Get recent jobs matching bot_id or agent name
     recent_jobs = []
     if bridge:
         try:
             res = bridge("/jobs/list", {})
             if isinstance(res, dict):
-                recent_jobs = [
+                matched = [
                     j for j in res.get("jobs", [])
-                    if j.get("bot_id") == bot_id or j.get("agent") == bot["name"]
-                ][:5]
+                    if isinstance(j, dict) and (j.get("bot_id") == bot_id or j.get("agent") == bot["name"])
+                ]
+                matched.sort(key=lambda j: j.get("started", 0), reverse=True)
+                recent_jobs = matched[:5]
         except Exception:
             pass
 
+    is_running = any(j.get("running") for j in recent_jobs)
+
     # Check browser status
-    browser_status = {"available": False}
+    browser_status = {"available": False, "engine": "obscura"}
     if bridge:
         try:
             b_res = bridge("/browser/status", {})
-            if isinstance(b_res, dict):
-                browser_status = b_res
+            if isinstance(b_res, dict) and not b_res.get("error"):
+                engine_name = b_res.get("active_engine") or b_res.get("engine") or "obscura"
+                obs_avail = bool((b_res.get("obscura") or {}).get("available"))
+                ab_avail = bool((b_res.get("agent_browser") or {}).get("available"))
+                avail = bool(b_res.get("available")) or obs_avail or ab_avail
+                browser_status = {
+                    **b_res,
+                    "available": avail,
+                    "engine": engine_name,
+                }
         except Exception:
             pass
 
+    sandbox_type = bot.get("sandbox_type", "bubblewrap")
+    sandbox_engine = "bubblewrap" if sys.platform.startswith("linux") else ("seatbelt" if sys.platform == "darwin" else "none")
     return {
         "ok": True,
         "bot_id": bot["id"],
         "bot_name": bot["name"],
+        "status": "running" if is_running else "idle",
+        "sandbox": {
+            "type": sandbox_type,
+            "engine": sandbox_engine,
+            "platform": sys.platform,
+            "isolated": True,
+            "bwrap_available": bool(shutil.which("bwrap")),
+            "sandbox_exec_available": bool(shutil.which("sandbox-exec")),
+        },
+        "sandbox_type": sandbox_type,
         "cwd": cwd,
-        "sandbox_type": bot.get("sandbox_type", "bubblewrap"),
         "model": bot.get("model"),
+        "memory_scope": bot.get("memory_scope", "isolated"),
         "browser": browser_status,
         "recent_jobs": recent_jobs,
     }
 
 
 def add_or_update_routine(bot_id: str, routine_data: dict) -> dict:
-    """Add or update a routine for a bot."""
+    """Add or update a routine for a bot.
+
+    @param bot_id: Identifier of the target bot.
+    @param routine_data: Routine payload dict with ``prompt`` and optional ``id``, ``title``,
+        ``schedule``, ``active``, and ``last_run`` fields.
+    @returns: Result dict from :func:`save_bot`.
+    @throws ValueError: If the bot does not exist or routine prompt is empty.
+    """
     bot = get_bot(bot_id)
     routines = bot.get("routines", [])
     rid = str(routine_data.get("id") or f"rt-{int(time.time())}")
@@ -403,3 +466,63 @@ def add_or_update_routine(bot_id: str, routine_data: dict) -> dict:
 
     bot["routines"] = routines
     return save_bot(bot)
+
+
+def delete_routine(bot_id: str, routine_id: str) -> dict:
+    """Remove a routine from a custom or default bot and persist the change.
+
+    @param bot_id: Identifier of the bot owning the routine.
+    @param routine_id: Identifier of the routine to remove.
+    @returns: Dict ``{"ok": True, "bot": updated_record, "deleted_routine": routine_id}``.
+    @throws ValueError: If ``bot_id`` or ``routine_id`` is missing or not found.
+    """
+    bot = get_bot(bot_id)
+    rid = str(routine_id or "").strip()
+    if not rid:
+        raise ValueError("Routine id cannot be empty")
+
+    routines = list(bot.get("routines", []))
+    remaining = [r for r in routines if r.get("id") != rid]
+    if len(remaining) == len(routines):
+        raise ValueError(f"Routine '{rid}' not found on bot '{bot_id}'")
+
+    bot["routines"] = remaining
+    saved = save_bot(bot)
+    return {"ok": True, "bot": saved["bot"], "deleted_routine": rid}
+
+
+def run_routine(bridge, bot_id: str, routine_id: str, slug: str = "") -> dict:
+    """Look up a bot's routine prompt by id and execute it via :func:`run_bot`.
+
+    @param bridge: Callable ``(path, body) -> dict`` forwarding requests to PC Bridge.
+    @param bot_id: Identifier of the bot owning the routine.
+    @param routine_id: Identifier of the routine to execute.
+    @param slug: Optional project slug inside the workspace.
+    @returns: Normalized execution result dict from :func:`run_bot` augmented with
+        ``routine_id`` and ``routine_title``.
+    @throws ValueError: If the bot or routine does not exist or the routine prompt is empty.
+    """
+    bot = get_bot(bot_id)
+    rid = str(routine_id or "").strip()
+    if not rid:
+        raise ValueError("Routine id cannot be empty")
+
+    routines = bot.get("routines", [])
+    routine = next((r for r in routines if r.get("id") == rid), None)
+    if not routine:
+        raise ValueError(f"Routine '{rid}' not found on bot '{bot_id}'")
+
+    prompt = str(routine.get("prompt") or "").strip()
+    if not prompt:
+        raise ValueError(f"Routine '{rid}' has an empty prompt")
+
+    res = run_bot(bridge, bot_id, prompt, slug=slug)
+    if res.get("ok"):
+        routine["last_run"] = time.time()
+        try:
+            save_bot(bot)
+        except Exception:
+            pass
+    res["routine_id"] = rid
+    res["routine_title"] = routine.get("title", "")
+    return res

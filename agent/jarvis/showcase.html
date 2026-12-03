@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#050507">
+  <meta name="description" content="K.R.Y.Z.E.N — Autonomous Multi-Agent Engineering Instrument. Explore the 0-100 pipeline, 14 specialist agents, autonomous bots, and Bubblewrap sandboxed execution.">
+  <link rel="icon" href="/assets/app-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/app-192.png">
+  <title>K.R.Y.Z.E.N · Autonomous 3D Neural Showcase</title>
+  <link rel="stylesheet" href="/assets/vendor/lenis.css">
+  <link rel="stylesheet" href="/ui/showcase.css?v=1.0">
+  <script defer src="/assets/vendor/gsap.min.js"></script>
+  <script defer src="/assets/vendor/ScrollTrigger.min.js"></script>
+  <script type="module" src="/ui/showcase.js?v=1.0"></script>
+</head>
+<body class="sc-body">
+  <a class="sc-skip-link" href="#ch-core">Skip to main narrative</a>
+
+  <!-- Fast Obsidian Curtain Preloader -->
+  <div class="sc-preloader" id="scPreloader" aria-hidden="true">
+    <div class="sc-preloader-scanline"></div>
+    <div class="sc-preloader-inner">
+      <div class="sc-preloader-brand">
+        <span class="sc-preloader-code">K.R.Y.Z.E.N // NEURAL CORE</span>
+        <span class="sc-preloader-status" id="scPreloaderStatus">SYNCHRONIZING</span>
+      </div>
+      <div class="sc-preloader-track">
+        <div class="sc-preloader-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Persistent WebGL One-World Stage + Static Obsidian Fallback Poster -->
+  <div class="sc-stage" id="scStage" aria-hidden="true">
+    <div class="sc-fallback-poster" id="scFallbackPoster">
+      <div class="sc-poster-grid"></div>
+      <div class="sc-poster-glow"></div>
+      <svg class="sc-poster-reticle" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="200" cy="200" r="156" stroke="rgba(230,0,0,0.22)" stroke-width="1" stroke-dasharray="4 8"/>
+        <circle cx="200" cy="200" r="112" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <polygon points="200,56 324,128 324,272 200,344 76,272 76,128" stroke="rgba(230,0,0,0.34)" stroke-width="1.2"/>
+        <line x1="200" y1="24" x2="200" y2="376" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <line x1="24" y1="200" x2="376" y2="200" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+      </svg>
+    </div>
+    <canvas id="showcaseCanvas"></canvas>
+    <div class="sc-vignette"></div>
+  </div>
+
+  <!-- 3D Raycast Inspection Tooltip -->
+  <div class="sc-ray-tooltip" id="swarmTooltip" role="status" aria-live="polite" hidden>
+    <div class="sc-ray-tooltip-head">
+      <span class="sc-ray-kind" id="swarmTooltipKind">SPECIALIST</span>
+      <span class="sc-ray-stage" id="swarmTooltipStage">BUILD</span>
+    </div>
+    <strong class="sc-ray-name" id="swarmTooltipName">Full-Stack Engineer</strong>
+    <p class="sc-ray-role" id="swarmTooltipRole">System Architecture &amp; Implementation</p>
+    <span class="sc-ray-hint">Click node to inspect roster card</span>
+  </div>
+
+  <!-- Custom Pointer-Fine Desktop Cursor -->
+  <div class="sc-cursor-dot" id="scCursorDot" aria-hidden="true"></div>
+  <div class="sc-cursor-ring" id="scCursorRing" aria-hidden="true"></div>
+
+  <!-- Top Minimal Glassmorphic Navigation -->
+  <header class="sc-nav" id="scNav">
+    <div class="sc-progress-track" aria-hidden="true">
+      <div class="sc-progress-bar" id="scrollProgressBar"></div>
+    </div>
+    <div class="sc-nav-inner">
+      <a href="#ch-core" class="sc-brand" data-chapter-jump="ch-core" aria-label="K.R.Y.Z.E.N Top">
+        <span class="sc-brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="#e60000" stroke-width="1.6"/>
+            <polygon points="12,6.5 17,9.5 17,14.5 12,17.5 7,14.5 7,9.5" fill="rgba(230,0,0,0.2)" stroke="#f5f2f2" stroke-width="1.1"/>
+            <circle cx="12" cy="12" r="1.8" fill="#ff2a2a"/>
+          </svg>
+        </span>
+        <span class="sc-brand-word">K.R.Y.Z.E.N</span>
+        <span class="sc-brand-tag">DEVPILOT</span>
+      </a>
+
+      <nav class="sc-chapter-links" aria-label="Showcase chapters">
+        <a href="#ch-core" class="sc-nav-link is-active" data-chapter-jump="ch-core"><span>01</span>Core</a>
+        <a href="#ch-pipeline" class="sc-nav-link" data-chapter-jump="ch-pipeline"><span>02</span>Pipeline</a>
+        <a href="#ch-swarm" class="sc-nav-link" data-chapter-jump="ch-swarm"><span>03</span>Swarm</a>
+        <a href="#ch-sandbox" class="sc-nav-link" data-chapter-jump="ch-sandbox"><span>04</span>Sandbox</a>
+        <a href="#ch-launch" class="sc-nav-link" data-chapter-jump="ch-launch"><span>05</span>Launch</a>
+      </nav>
+
+      <div class="sc-nav-actions">
+        <a href="/" class="sc-btn sc-btn-primary sc-btn-sm sc-magnetic">
+          <span>Launch Mission Control</span>
+          <span class="sc-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Scroll Narrative -->
+  <main class="sc-main" id="scMain">
+    <!-- Chapter 01: Hero & Central Neural Core -->
+    <section class="sc-chapter sc-chapter-hero" id="ch-core" data-chapter="0" aria-labelledby="heroTitle">
+      <div class="sc-container">
+        <div class="sc-hero-layout">
+          <div class="sc-hero-copy">
+            <div class="sc-eyebrow sc-reveal">
+              <span class="sc-pulse-dot" aria-hidden="true"></span>
+              <span>AUTONOMOUS MULTI-AGENT INSTRUMENT · BWRAP ENFORCED</span>
+            </div>
+
+            <h1 class="sc-hero-title sc-split-heading" id="heroTitle" aria-label="Surgical Autonomy From Zero To Shipped.">
+              Surgical Autonomy From Zero To Shipped.
+            </h1>
+
+            <p class="sc-lead sc-reveal">
+              K.R.Y.Z.E.N orchestrates 14 specialist agents, persistent autonomous bots, and an 8-stage gated engineering pipeline inside a single obsidian-crimson command architecture.
+            </p>
+
+            <div class="sc-cta-row sc-hero-actions sc-reveal">
+              <a href="/" class="sc-btn sc-btn-primary sc-magnetic">
+                <span>Enter Mission Control</span>
+                <span class="sc-arrow" aria-hidden="true">&rarr;</span>
+              </a>
+              <a href="/#mesh" class="sc-btn sc-btn-ghost sc-magnetic">
+                <span>Inspect Mesh</span>
+              </a>
+              <button type="button" class="sc-btn sc-btn-cascade sc-magnetic" id="scCascadeBtn" aria-label="Fire Neural Cascade pulse across 3D brain lobes">
+                <span class="sc-cascade-dot" aria-hidden="true"></span>
+                <span>Fire Neural Cascade</span>
+              </button>
+            </div>
+
+            <dl class="sc-telemetry-strip sc-reveal" aria-label="System specifications">
+              <div class="sc-metric">
+                <dt>SPECIALISTS</dt>
+                <dd id="metricSpecialists">14</dd>
+              </div>
+              <div class="sc-metric">
+                <dt>AUTONOMOUS BOTS</dt>
+                <dd id="metricBots">6</dd>
+              </div>
+              <div class="sc-metric">
+                <dt>STAGE GATES</dt>
+                <dd>08</dd>
+              </div>
+              <div class="sc-metric">
+                <dt>ISOLATION</dt>
+                <dd>BWRAP + V8</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="sc-hero-hud sc-reveal" aria-label="Core live status">
+            <div class="sc-hud-card">
+              <div class="sc-hud-row">
+                <span class="sc-hud-label">NEURAL CORE</span>
+                <span class="sc-hud-val sc-text-crimson" id="hudCoreState">ACTIVE · 60FPS</span>
+              </div>
+              <div class="sc-hud-row">
+                <span class="sc-hud-label">ACTIVE CHAPTER</span>
+                <span class="sc-hud-val" id="hudChapterLabel">01 / NEURAL CORE</span>
+              </div>
+              <div class="sc-hud-row">
+                <span class="sc-hud-label">RENDER ENGINE</span>
+                <span class="sc-hud-val">THREE.JS ACESFILMIC</span>
+              </div>
+              <div class="sc-hud-row">
+                <span class="sc-hud-label">POINTER RAYCAST</span>
+                <span class="sc-hud-val" id="hudRaycastState">STANDBY</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <a href="#ch-pipeline" class="sc-scroll-cue" data-chapter-jump="ch-pipeline">
+          <span class="sc-scroll-line" aria-hidden="true"></span>
+          <span>SCROLL TO TRAVERSE 3D WORLD</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Chapter 02: 0 -> 100 Autonomous Pipeline -->
+    <section class="sc-chapter sc-chapter-pipeline" id="ch-pipeline" data-chapter="1" aria-labelledby="pipelineTitle">
+      <div class="sc-container sc-split-grid">
+        <div class="sc-panel-col">
+          <div class="sc-chapter-meta sc-reveal">
+            <span class="sc-chapter-num">CHAPTER 02</span>
+            <span class="sc-chapter-code">STAGE-GATED SPINE</span>
+          </div>
+          <h2 class="sc-heading sc-split-heading" id="pipelineTitle" aria-label="Zero To One Hundred Autonomous Pipeline">
+            0 &rarr; 100 Autonomous Pipeline
+          </h2>
+          <p class="sc-lead sc-reveal">
+            Every prompt traverses eight deterministic cortical stage pylons along the neural spine. Stage gates lock progression until research, architecture, verification, and security evidence pass.
+          </p>
+
+          <div class="sc-telemetry-box sc-reveal" aria-live="polite">
+            <div class="sc-telemetry-box-head">
+              <span id="activeStageCode">STAGE 01 · START</span>
+              <span class="sc-badge-crimson" id="activeStageGate">GATE OPEN</span>
+            </div>
+            <p class="sc-telemetry-box-desc" id="activeStageDesc">
+              Decomposes goals into atomic milestones, selects the specialist cohort, and establishes a reversible project checkpoint.
+            </p>
+            <div class="sc-telemetry-meta-row">
+              <span>PROTOCOL: <strong>SSE LIVE TRACE</strong></span>
+              <span>CHECKPOINT: <strong>ATOMIC SNAPSHOT</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sc-rail-col sc-reveal">
+          <ol class="sc-stage-rail" id="pipelineStageList" aria-label="Eight execution stages">
+            <li class="sc-stage-item is-active" data-stage="start" data-index="0">
+              <button type="button" class="sc-stage-btn">
+                <span class="sc-stage-idx">01</span>
+                <span class="sc-stage-info">
+                  <strong>Start</strong>
+                  <small>Orchestrator intake &amp; milestone decomposition</small>
+                </span>
+                <span class="sc-stage-tag">ORCHESTRATOR</span>
+              </button>
+            </li>
+            <li class="sc-stage-item" data-stage="discover" data-index="1">
+              <button type="button" class="sc-stage-btn">
+                <span class="sc-stage-idx">02</span>
+                <span class="sc-stage-info">
+                  <strong>Discover</strong>
+                  <small>Codebase indexing, references &amp; constraint mapping</small>
+                </span>
+                <span class="sc-stage-tag">RESEARCH</span>
+              </button>
+            </li>
+            <li class="sc-stage-item" data-stage="plan" data-index="2">
+              <button type="button" class="sc-stage-btn">
+                <span class="sc-stage-idx">03</span>
+                <span class="sc-stage-info">
+                  <strong>Plan</strong>
+                  <small>Hexagonal contracts, dependency graphs &amp; task queues</small>
+                </span>
+                <span class="sc-stage-tag">ARCHITECT</span>
+              </button>
+            </li>
+            <li class="sc-stage-item" data-stage="design" data-index="3">
+              <button type="button" class="sc-stage-btn">
+                <span class="sc-stage-idx">04</span>
+                <span class="sc-stage-info">
+                  <strong>Design</strong>
+                  <small>Obsidian token systems, motion choreography &amp; a11y</small>
+                </span>
+                <span class="sc-stage-tag">DESIGN</span>
+              </button>
+            </li>
+            <li class="sc-stage-item" data-stage="build" data-index="4">
+              <button type="button" class="sc-stage-btn">
+                <span class="sc-stage-idx">05</span>
+                <span class="sc-stage-info">
+                  <strong>Build</strong>
+                  <small>Parallel full-stack implementation inside isolated workspaces</small>
+                </span>
+                <span class="sc-stage-tag">ENGINEER</span>
+              </button>
+            </li>
+            <li class="sc-stage-item" data-stage="verify" data-index="5">
+              <button type="button" class="sc-stage-btn">
+                <span class="sc-stage-idx">06</span>
+                <span class="sc-stage-info">
+                  <strong>Verify</strong>
+                  <small>Unit assertions, Obscura V8 browser QA &amp; security audit</small>
+                </span>
+                <span class="sc-stage-tag">QA &amp; AUDIT</span>
+              </button>
+            </li>
+            <li class="sc-stage-item" data-stage="launch" data-index="6">
+              <button type="button" class="sc-stage-btn">
+                <span class="sc-stage-idx">07</span>
+                <span class="sc-stage-info">
+                  <strong>Launch</strong>
+                  <small>Systemd orchestration, rollback readiness &amp; health probes</small>
+                </span>
+                <span class="sc-stage-tag">DEVOPS</span>
+              </button>
+            </li>
+            <li class="sc-stage-item" data-stage="grow" data-index="7">
+              <button type="button" class="sc-stage-btn">
+                <span class="sc-stage-idx">08</span>
+                <span class="sc-stage-info">
+                  <strong>Grow</strong>
+                  <small>Technical SEO schemas, telemetry digests &amp; iteration</small>
+                </span>
+                <span class="sc-stage-tag">GROWTH</span>
+              </button>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 03: 14 Specialists + Autonomous Bots Constellation -->
+    <section class="sc-chapter sc-chapter-swarm" id="ch-swarm" data-chapter="2" aria-labelledby="swarmTitle">
+      <div class="sc-container">
+        <div class="sc-swarm-header">
+          <div>
+            <div class="sc-chapter-meta sc-reveal">
+              <span class="sc-chapter-num">CHAPTER 03</span>
+              <span class="sc-chapter-code" id="swarmSyncBadge">SYNCING ROSTER…</span>
+            </div>
+            <h2 class="sc-heading sc-split-heading" id="swarmTitle" aria-label="Fourteen Specialists and Autonomous Bots">
+              14 Specialists &amp; Autonomous Bots
+            </h2>
+            <p class="sc-lead sc-reveal">
+              Hover or click any neuron soma beacon in the 3D connectome—or select a unit below—to inspect live role bindings, models, tool scopes, and scheduled routines.
+            </p>
+          </div>
+
+          <div class="sc-swarm-controls sc-reveal" role="tablist" aria-label="Filter swarm entities">
+            <button type="button" class="sc-tab is-active" role="tab" aria-selected="true" data-swarm-filter="all">All Units</button>
+            <button type="button" class="sc-tab" role="tab" aria-selected="false" data-swarm-filter="specialist">Specialists</button>
+            <button type="button" class="sc-tab" role="tab" aria-selected="false" data-swarm-filter="bot">Autonomous Bots</button>
+          </div>
+        </div>
+
+        <div class="sc-swarm-layout">
+          <div class="sc-swarm-grid" id="swarmRosterGrid" aria-live="polite"></div>
+
+          <aside class="sc-inspector-card sc-reveal" id="swarmInspectorCard" aria-label="Selected unit inspector">
+            <div class="sc-inspector-top">
+              <span class="sc-badge-crimson" id="inspectorKind">SPECIALIST</span>
+              <span class="sc-inspector-stage" id="inspectorStage">START</span>
+            </div>
+            <h3 class="sc-inspector-title" id="inspectorName">DevPilot Orchestrator</h3>
+            <p class="sc-inspector-role" id="inspectorRole">Product Lead &amp; Mesh Coordinator</p>
+            <p class="sc-inspector-desc" id="inspectorDesc">
+              Decomposes requirements into architectural milestones, enforces stage gates, and validates every specialist handoff.
+            </p>
+            <div class="sc-inspector-meta">
+              <div>
+                <span class="sc-meta-lbl">MODEL ROUTE</span>
+                <code id="inspectorModel">gemini-4-hydrogen-medium</code>
+              </div>
+              <div>
+                <span class="sc-meta-lbl">BOUNDARY</span>
+                <code id="inspectorBoundary">bubblewrap</code>
+              </div>
+            </div>
+            <div class="sc-inspector-tools">
+              <span class="sc-meta-lbl">TOOL CAPABILITIES &amp; ROUTINES</span>
+              <div class="sc-chip-list" id="inspectorChips"></div>
+            </div>
+            <div class="sc-inspector-actions">
+              <a href="/#mesh" class="sc-btn sc-btn-ghost sc-btn-sm" id="inspectorOpenLink">
+                <span>Open in Mesh</span>
+                <span class="sc-arrow" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 04: Sandboxed Execution & Vibe Studio -->
+    <section class="sc-chapter sc-chapter-sandbox" id="ch-sandbox" data-chapter="3" aria-labelledby="sandboxTitle">
+      <div class="sc-container">
+        <div class="sc-sandbox-head">
+          <div class="sc-chapter-meta sc-reveal">
+            <span class="sc-chapter-num">CHAPTER 04</span>
+            <span class="sc-chapter-code">CONTAINMENT LATTICE</span>
+          </div>
+          <h2 class="sc-heading sc-split-heading" id="sandboxTitle" aria-label="Sandboxed Execution and Vibe Studio">
+            Sandboxed Execution &amp; Vibe Studio
+          </h2>
+          <p class="sc-lead sc-reveal">
+            Every shell command, file mutation, and headless browser probe executes inside strict namespace isolation. Zero host leakage, zero plaintext secrets.
+          </p>
+        </div>
+
+        <div class="sc-pillar-grid">
+          <article class="sc-pillar-card sc-reveal">
+            <div class="sc-pillar-head">
+              <span class="sc-pillar-idx">01</span>
+              <span class="sc-pillar-tag">KERNEL ISOLATION</span>
+            </div>
+            <h3>Bubblewrap (<code>bwrap</code>)</h3>
+            <p>
+              Commands execute inside ephemeral mount and PID namespaces with explicit read-only host binds and scoped workspace write access.
+            </p>
+          </article>
+
+          <article class="sc-pillar-card sc-reveal">
+            <div class="sc-pillar-head">
+              <span class="sc-pillar-idx">02</span>
+              <span class="sc-pillar-tag">HEADLESS ENGINE</span>
+            </div>
+            <h3>Obscura V8 Verification</h3>
+            <p>
+              Automated DOM assertions, viewport overflow audits across 1440px / 768px / 390px, and network contract checks before any milestone closes.
+            </p>
+          </article>
+
+          <article class="sc-pillar-card sc-reveal">
+            <div class="sc-pillar-head">
+              <span class="sc-pillar-idx">03</span>
+              <span class="sc-pillar-tag">HYBRID INFERENCE</span>
+            </div>
+            <h3>Local Ollama &amp; Agy Routing</h3>
+            <p>
+              Route latency-sensitive subtasks to local Ollama weights or high-context reasoning turns through Antigravity CLI workers seamlessly.
+            </p>
+          </article>
+
+          <article class="sc-pillar-card sc-reveal">
+            <div class="sc-pillar-head">
+              <span class="sc-pillar-idx">04</span>
+              <span class="sc-pillar-tag">SECRET HYGIENE</span>
+            </div>
+            <h3>Zero Plaintext Leakage</h3>
+            <p>
+              Credentials never enter repository defaults, session transcripts, or client bundles. Vibe Studio checkpoints isolate every branch diff cleanly.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 05: Command Center Ready -->
+    <section class="sc-chapter sc-chapter-launch" id="ch-launch" data-chapter="4" aria-labelledby="launchTitle">
+      <div class="sc-container sc-launch-wrap">
+        <div class="sc-chapter-meta sc-reveal">
+          <span class="sc-chapter-num">CHAPTER 05</span>
+          <span class="sc-chapter-code">TERMINAL HANDOFF</span>
+        </div>
+        <h2 class="sc-hero-title sc-launch-title sc-split-heading" id="launchTitle" aria-label="Command Center Ready.">
+          Command Center Ready.
+        </h2>
+        <p class="sc-lead sc-launch-lead sc-reveal">
+          Step directly into Mission Control, inspect the live neural mesh, configure autonomous bot routines, or audit execution traces in real time.
+        </p>
+
+        <div class="sc-launch-grid sc-reveal">
+          <a href="/" class="sc-launch-card sc-launch-card-primary sc-magnetic">
+            <span class="sc-launch-kicker">PRIMARY WORKSPACE</span>
+            <strong>Mission Control &rarr;</strong>
+            <small>Start a conversation, queue tasks, and steer the 14-agent swarm.</small>
+          </a>
+
+          <a href="/#mesh" class="sc-launch-card sc-magnetic">
+            <span class="sc-launch-kicker">TOPOLOGY &amp; GATES</span>
+            <strong>Agent Mesh &rarr;</strong>
+            <small>Configure specialist stage gates, instructions, and tool scopes.</small>
+          </a>
+
+          <a href="/#bots" class="sc-launch-card sc-magnetic">
+            <span class="sc-launch-kicker">PERSISTENT TEAMMATES</span>
+            <strong>Autonomous Bots &rarr;</strong>
+            <small>Manage scheduled routines, memory scopes, and sandboxed computers.</small>
+          </a>
+
+          <a href="/#trace" class="sc-launch-card sc-magnetic">
+            <span class="sc-launch-kicker">TELEMETRY LOGS</span>
+            <strong>Run Trace &rarr;</strong>
+            <small>Inspect SSE execution timelines, token metrics, and tool outputs.</small>
+          </a>
+        </div>
+
+        <footer class="sc-footer">
+          <div class="sc-footer-left">
+            <span class="sc-brand-word">K.R.Y.Z.E.N</span>
+            <span class="sc-footer-sep">&middot;</span>
+            <span>Obsidian &amp; Crimson Engineering Instrument</span>
+          </div>
+          <div class="sc-footer-right">
+            <span>Local Vendored WebGL + GSAP + Lenis</span>
+            <span class="sc-footer-sep">&middot;</span>
+            <a href="#ch-core" data-chapter-jump="ch-core">Back to Top &uarr;</a>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

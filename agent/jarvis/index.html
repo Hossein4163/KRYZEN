@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#121215">
+<meta name="theme-color" content="#050507">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/app-192.png">
 <link rel="icon" href="/assets/app-192.png" type="image/png">
@@ -18,11 +18,21 @@
 <link rel="stylesheet" href="/ui/modernist.css?v=3.0">
 <link rel="stylesheet" href="/ui/mesh.css?v=3.7">
 <link rel="stylesheet" href="/ui/workspace.css?v=3.2">
+<link rel="stylesheet" href="/assets/vendor/lenis.css">
+<link rel="stylesheet" href="/ui/crimson-obsidian.css">
+<script src="/assets/vendor/gsap.min.js" defer></script>
+<script src="/assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="/assets/vendor/lenis.min.js" defer></script>
 </head>
 <body>
 <div class="toast" id="toast"></div>
 
 <div class="app">
+  <div class="kz-liquid-backdrop" aria-hidden="true">
+    <span class="kz-orb kz-orb-a"></span>
+    <span class="kz-orb kz-orb-b"></span>
+    <span class="kz-orb kz-orb-c"></span>
+  </div>
   <header class="top">
     <div class="mn-brand brand"><img class="mn-logo" src="/assets/app-192.png" width="32" height="32" alt=""><span class="brand-title">K.R.Y.Z.E.N</span></div>
     <button type="button" class="btn" id="modePickerBtn" popovertarget="workspaceNav" aria-controls="workspaceNav" aria-label="Switch workspace" aria-expanded="false">
@@ -41,6 +51,7 @@
     <div class="mn-tools">
       <button type="button" class="btn mn-search" id="paletteBtn" title="Search commands (Ctrl+K)" aria-label="Search workspace" aria-haspopup="dialog"><i class="icon-search" aria-hidden="true"></i><span>Search</span><kbd>Ctrl K</kbd></button>
       <button type="button" class="btn mn-ico" id="executionBtn" style="--ico:'\e1d0'" title="Task queue and dependencies" aria-label="Tasks"><span class="task-label">Tasks</span><span id="activeTaskCount" hidden></span></button>
+      <a id="btnShowcaseLink" class="btn-showcase-pill" href="/showcase" title="Open 3D Showcase"><span>3D Showcase</span> ↗</a>
       <button type="button" class="btn" id="installAppBtn" title="Install K.R.Y.Z.E.N" aria-label="Install app" hidden><i class="icon-arrow-up" aria-hidden="true"></i></button>
       <button type="button" class="btn" id="jumpChatBtn" aria-controls="chatPanel" aria-expanded="false" title="Open chat" aria-label="Open chat"><i class="icon-message-square-plus" aria-hidden="true"></i><span>Chat</span></button>
     </div>
@@ -171,8 +182,11 @@
           <button type="button" class="btn" id="meshFit" title="Show the whole journey">Fit</button>
         </div>
       </div>
-      <div class="mesh-viewport" id="meshViewport">
-        <div class="jr-host" id="journey"></div>
+      <div class="mesh-stage-body" style="position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:hidden">
+        <div class="mesh-viewport" id="meshViewport">
+          <div class="jr-host" id="journey"></div>
+        </div>
+        <div id="mesh3dHost" hidden aria-label="3D Spatial Agent Mesh"></div>
       </div>
       <footer class="mesh-footer">
         <span id="meshState">Connecting</span>
@@ -491,8 +505,8 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ORCH = "DevPilot Orchestrator";
-const HEX = {gray: "#22d3ee", red: "#f87171", orange: "#fb923c", yellow: "#facc15", green: "#34d399", blue: "#60a5fa", purple: "#a78bfa"};
-const color = a => { const ag = cfg && cfg.agents.find(x => x.name === a); return HEX[(ag && ag.color) || "gray"] || "#22d3ee"; };
+const HEX = {gray: "#e60000", red: "#ff2a2a", orange: "#fb923c", yellow: "#facc15", green: "#34d399", blue: "#60a5fa", purple: "#a78bfa"};
+const color = a => { const ag = cfg && cfg.agents.find(x => x.name === a); return HEX[(ag && ag.color) || "gray"] || "#e60000"; };
 const short = a => a === ORCH ? "Orchestrator" : a.replace(" Agent", "");
 
 let sessionId = localStorage.getItem("jarvis.session") || null, es = null, cfg = null;
@@ -1150,9 +1164,9 @@ async function loadTree(root) {
   ul.querySelectorAll("[data-path]").forEach(li => li.onclick = () => openFile(li.dataset.path));
 }
 async function openFile(path) {
-  document.querySelector('.tabs [data-pane="pFiles"]').click();
+  document.querySelector('.inspector-tabs [data-pane="pFiles"]')?.click();
   const d = await api("/api/file?path=" + encodeURIComponent(path));
-  $("#fileView").innerHTML = `<div style="font:11px var(--mono);color:var(--cyan);margin:12px 0 6px">${esc(path.split("/devpilot/")[1] || path)}</div>
+  $("#fileView").innerHTML = `<div style="font:11px var(--mono);color:var(--accent-text,#ff4d4d);margin:12px 0 6px">${esc(path.split("/devpilot/")[1] || path)}</div>
     <div class="viewer">${esc(d.content || d.error || "")}</div>`;
 }
 
@@ -1270,9 +1284,10 @@ const val = id => $("#" + id).value;
 async function secAppearance() {
   const u = await api("/api/form/appearance");
   if (section !== "appearance") return; if (u.error) return fail(u);
-  const defaultAccent = getComputedStyle(document.documentElement).getPropertyValue("--default-accent").trim();
-  const accent = u.accent?.toLowerCase() === "#22d3ee" ? defaultAccent : u.accent?.toLowerCase();
-  const swatches = [[defaultAccent, "Lavender"], ["#398d81", "Teal"], ["#a85c50", "Clay"], ["#777782", "Slate"]];
+  const defaultAccent = getComputedStyle(document.documentElement).getPropertyValue("--default-accent").trim() || "#e60000";
+  const rawAccent = (u.accent || "").toLowerCase();
+  const accent = ["#22d3ee", "#7360b9", ""].includes(rawAccent) ? defaultAccent : rawAccent;
+  const swatches = [[defaultAccent, "Crimson"], ["#ff2a2a", "Ember"], ["#b8001f", "Garnet"], ["#7a7578", "Ash"]];
   F.innerHTML = `<div class="form appearance-settings">
     <h1>Appearance</h1><p class="lead">Set the app name, accent colour, and conversation starters.</p>
     <section class="settings-group" aria-labelledby="appearance-identity">
@@ -1285,7 +1300,7 @@ async function secAppearance() {
     <section class="settings-group" aria-labelledby="appearance-accent">
       <h3 id="appearance-accent">Accent colour</h3>
       <div class="settings-fields appearance-colours">
-        <div class="swatches" role="group" aria-label="Accent presets">${swatches.map(([colour, label]) => `<button type="button" data-c="${colour}" style="background:${colour}" aria-label="${label}" title="${label}" aria-pressed="${colour === accent}" class="${colour === accent ? "on" : ""}"></button>`).join("")}</div>
+        <div class="swatches" role="group" aria-label="Accent presets">${swatches.map(([colour, label]) => `<button type="button" data-c="${colour}" style="background:${colour}" aria-label="${label}" title="${label}" aria-pressed="${colour === accent}" class="sw${colour === accent ? " on" : ""}"></button>`).join("")}</div>
         <label for="aAccent">Custom <input type="color" id="aAccent" value="${esc(accent)}"></label>
       </div>
     </section>
@@ -1494,11 +1509,11 @@ async function secModels() {
       </div>
 
       <div class="row">
-        ${field("Reasoning Tier (Orchestrator, Architect, QA)", `<input type="text" id="mTierReasoning" value="${esc(cfg.tier_reasoning || "gemini-3.8-flash")}">`)}
-        ${field("Fast Tier (Build, Design, Content)", `<input type="text" id="mTierFast" value="${esc(cfg.tier_fast || "gemini-3-flash")}">`)}
+        ${field("Reasoning Tier (Orchestrator, Architect, QA)", `<input type="text" id="mTierReasoning" value="${esc(cfg.tier_reasoning || "gemini-4-hydrogen-medium")}">`)}
+        ${field("Fast Tier (Build, Design, Content)", `<input type="text" id="mTierFast" value="${esc(cfg.tier_fast || "gemini-4-hydrogen-medium")}">`)}
       </div>
       <div class="row">
-        ${field("Compact Tier (diet.py context, brain.py)", `<input type="text" id="mTierCompact" value="${esc(cfg.tier_compact || "gemini-3-flash")}">`)}
+        ${field("Compact Tier (diet.py context, brain.py)", `<input type="text" id="mTierCompact" value="${esc(cfg.tier_compact || "gemini-4-hydrogen-medium")}">`)}
         ${field("Ollama Local Base URL", `<input type="text" id="mOllamaUrl" value="${esc(cfg.ollama_base_url || "http://127.0.0.1:11434")}">`)}
       </div>
 
@@ -1553,8 +1568,8 @@ async function secModels() {
         </label>
       </div>
 
-      <div style="display:flex;gap:8px;align-items:center;margin:12px 0 20px 0;padding:12px;background:#101010;border:1px solid #222">
-        <button type="button" class="btn primary" id="mTestBrowserBtn" style="background:#0066FF;border:none">⚡ Test Browser Engine</button>
+      <div style="display:flex;gap:8px;align-items:center;margin:12px 0 20px 0;padding:12px;background:#08080b;border:1px solid rgba(255,42,42,0.22)">
+        <button type="button" class="btn primary" id="mTestBrowserBtn" style="background:var(--color-accent,#e60000);border:none">⚡ Test Browser Engine</button>
         <span id="mTestBrowserStatus" style="font-size:11px;font-family:var(--mono);color:var(--muted)">Probes active browser engine &amp; latency</span>
       </div>
 
@@ -1845,7 +1860,7 @@ window.addEventListener("beforeunload", e => { if (dirty()) { e.preventDefault()
 function applyUIValues(u) {
   const r = document.documentElement.style;
   if (/^#[0-9a-f]{6}$/i.test(u.accent || "")) {
-    if (u.accent.toLowerCase() === "#22d3ee") r.removeProperty("--color-accent");
+    if (["#22d3ee", "#7360b9"].includes(u.accent.toLowerCase())) r.removeProperty("--color-accent");
     else r.setProperty("--color-accent", u.accent);
   }
   if (u.motion != null) document.body.classList.toggle("still", !u.motion);
@@ -2186,7 +2201,7 @@ async function loadProjectReferences() {
             <span style="font-size:11.5px;font-weight:600;color:var(--text)">${esc(l.title)}</span>
             ${/^https?:\/\//i.test(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.url)} ↗</a>` : `<span>${esc(l.url)}</span>`}
           </div>
-          <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(34,211,238,0.12);color:var(--accent);border:1px solid rgba(34,211,238,0.3)">${esc(l.category||"Link")}</span>
+          <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(230,0,0,0.14);color:var(--accent-text,#ff4d4d);border:1px solid rgba(255,42,42,0.35)">${esc(l.category||"Link")}</span>
         </div>
       `).join("");
     }
@@ -2207,21 +2222,27 @@ window.openEditor = openEditor;
 window.cwInit = cwInit;
 document.querySelectorAll("#dockTabs button[data-d]").forEach(b => b.onclick = () => dock(b.dataset.d));
 
-// Slash Command Buttons
+// Slash Command Buttons (canonical single registration)
 document.querySelectorAll(".slash-btn").forEach(btn => {
   btn.onclick = () => {
     const slash = btn.dataset.slash;
     const inp = $("#input");
+    const ct = $("#chatTools");
     if (slash === "/test") {
+      if (ct?.matches(":popover-open")) ct.hidePopover();
+      window.jarvisStudio?.setMode("code");
+      if (window.jarvisStudio && window.jarvisStudio.state.mode !== "code") return;
       dock("dTest");
       loadProjectTests(true);
       return;
     }
     if (slash === "/vibe") {
+      if (ct?.matches(":popover-open")) ct.hidePopover();
       const vd = $("#vibeDeckDrawer");
       if (vd) vd.hidden = false;
       if (inp) {
         if (!inp.value.startsWith("/vibe")) inp.value = "/vibe " + inp.value.replace(/^\/[a-z]+\s*/, "");
+        if (typeof autosize === "function") autosize();
         inp.focus();
       }
       toast("Activated /vibe mode", "ok");
@@ -2231,13 +2252,15 @@ document.querySelectorAll(".slash-btn").forEach(btn => {
       if (!inp.value.startsWith(slash)) {
         inp.value = slash + " " + inp.value.replace(/^\/[a-z]+\s*/, "");
       }
+      if (typeof autosize === "function") autosize();
+      if (ct?.matches(":popover-open")) ct.hidePopover();
       inp.focus();
       toast("Activated " + slash + " directive", "ok");
     }
   };
 });
 
-// Test Suite Runner Handlers
+// Test Suite Runner Handlers (canonical single registration)
 $("#btnRunTests") && ($("#btnRunTests").onclick = () => loadProjectTests(true));
 $("#btnClearTestLog") && ($("#btnClearTestLog").onclick = () => { const o = $("#testOut"); if (o) o.textContent = ""; });
 $("#btnAgyFixTests") && ($("#btnAgyFixTests").onclick = () => {
@@ -2246,12 +2269,13 @@ $("#btnAgyFixTests") && ($("#btnAgyFixTests").onclick = () => {
   const inp = $("#input");
   if (inp) {
     inp.value = `/test Fix the failing tests in project '${slug}'. Failure log:\n\n` + out.slice(-2000);
+    if (typeof autosize === "function") autosize();
     inp.focus();
     toast("Prefilled prompt with test failure", "ok");
   }
 });
 
-// References Handlers
+// References Handlers (canonical single registration)
 $("#btnRefreshRefs") && ($("#btnRefreshRefs").onclick = () => loadProjectReferences());
 $("#btnToggleAddRef") && ($("#btnToggleAddRef").onclick = () => {
   const f = $("#addRefForm");
@@ -3086,73 +3110,6 @@ $("#proj").onchange = async e => {
   }
 
 
-  // Test Suite Runner Handlers
-  $('#btnRunTests')?.addEventListener('click', () => loadProjectTests(true));
-  $('#btnClearTestLog')?.addEventListener('click', () => { const o = $('#testOut'); if (o) o.textContent = ''; });
-  $('#btnAgyFixTests')?.addEventListener('click', () => {
-    const slug = $('#proj')?.value || CW.slug || 'test';
-    const out = $('#testOut')?.textContent || '';
-    const inp = $('#input');
-    if (inp) {
-      inp.value = `/test Fix the failing tests in project '${slug}'. Here is the test runner output:\n\n` + out.slice(-2000);
-      inp.focus();
-      toast('Prompt prefilled with test failure output', 'ok');
-    }
-  });
-
-  // Project References Hub Handlers
-  $('#btnRefreshRefs')?.addEventListener('click', () => loadProjectReferences());
-  $('#btnToggleAddRef')?.addEventListener('click', () => {
-    const f = $('#addRefForm');
-    if (f) f.style.display = f.style.display === 'none' ? 'flex' : 'none';
-  });
-  $('#btnCancelRef')?.addEventListener('click', () => {
-    const f = $('#addRefForm');
-    if (f) f.style.display = 'none';
-  });
-  $('#btnSaveRef')?.addEventListener('click', async () => {
-    const title = $('#newRefTitle')?.value?.trim();
-    const url = $('#newRefUrl')?.value?.trim();
-    const cat = $('#newRefCat')?.value?.trim() || 'General';
-    const slug = $('#proj')?.value || CW.slug || 'test';
-    if (!title || !url) return toast('Please enter Title and URL', 'err');
-    
-    const r = await api('/api/project/reference/save', { slug, title, url, category: cat });
-    if (r.ok) {
-      toast('Reference link saved!', 'ok');
-      $('#newRefTitle').value = '';
-      $('#newRefUrl').value = '';
-      $('#addRefForm').style.display = 'none';
-      loadProjectReferences();
-    } else {
-      toast(r.error || 'Failed to save reference', 'err');
-    }
-  });
-
-  // Antigravity Slash Command Bar Handlers
-  document.querySelectorAll('.slash-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const slash = btn.dataset.slash;
-      const inp = $('#input');
-      if (slash === '/test') {
-        if (chatTools.matches(":popover-open")) chatTools.hidePopover();
-        window.jarvisStudio?.setMode("code");
-        if (window.jarvisStudio?.state.mode !== "code") return;
-        dock('dTest');
-        loadProjectTests(true);
-        return;
-      }
-      if (inp) {
-        if (!inp.value.startsWith(slash)) {
-          inp.value = slash + ' ' + inp.value.replace(/^\/[a-z]+\s*/, '');
-        }
-        autosize();
-        if (chatTools.matches(":popover-open")) chatTools.hidePopover();
-        inp.focus();
-      }
-    });
-  });
-
   // Google AX Status Telemetry
   async function updateAxStatus() {
     try {
@@ -3250,5 +3207,7 @@ $("#proj").onchange = async e => {
 <script src="/execution.js?v=3.0"></script>
 <script type="module" src="/ui/app.js?v=3.2"></script>
 <script type="module" src="/ui/install.js"></script>
+<div class="kz-cursor-dot" aria-hidden="true"></div>
+<div class="kz-cursor-ring" aria-hidden="true"></div>
 </body>
 </html>

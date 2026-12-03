@@ -62,6 +62,12 @@ https://github.com/highlightjs/highlight.js/issues/2277`),C=l,O=_),m===void 0&&(
   });
   syncWorkspaceNav();
 
+  /**
+   * Switches the active Mission Control workspace mode, updates navigation state, and emits mode events.
+   * @param {string} mode - Target workspace mode (`home`, `trace`, `mesh`, `flow`, `plan`, `code`, `control`, `bots`).
+   * @param {boolean} [guard=true] - Whether to prompt before discarding unsaved studio edits.
+   * @returns {void}
+   */
   function setMode(mode,guard=true) {
     if (workspaceNav.matches(":popover-open")) workspaceNav.hidePopover();
     if (mode === S.mode && closeMobileChat()) return;
@@ -89,6 +95,7 @@ https://github.com/highlightjs/highlight.js/issues/2277`),C=l,O=_),m===void 0&&(
     else if(mode==='control') {document.body.classList.add('control-mode');const fn=window.showSection||(typeof showSection==='function'?showSection:null);if(fn)fn(window.section||(typeof section!=='undefined'?section:'appearance'));}
     else if(mode==='home'||mode==='trace'||mode==='bots') document.body.classList.add(mode+'-mode');
     window.dispatchEvent(new CustomEvent('kryzen:mode',{detail:mode}));
+    window.dispatchEvent(new CustomEvent('kryzen:mode-change',{detail:{mode}}));
     if (guard && matchMedia("(max-width: 760px)").matches) window.scrollTo(0, 0);
     if(typeof meshMotionState==='function')meshMotionState();
   }
@@ -486,6 +493,9 @@ https://github.com/highlightjs/highlight.js/issues/2277`),C=l,O=_),m===void 0&&(
     document.getElementById('skillSearch').oninput=render;document.getElementById('skillAgentFilter').onchange=render;document.getElementById('kNew').onclick=()=>skillForm(null);render();
   };
   // Wait for the existing startup to populate the selected project without coupling to it.
+  const allowedModes=['home','trace','mesh','flow','plan','code','control','bots'];
+  const hashMode=(location.hash||'').replace(/^#/,'').toLowerCase();
   let savedMode='home';try{savedMode=localStorage.getItem('jarvis.mode')||'home';}catch(_){}
-  setMode(['home','trace','mesh','flow','plan','code','control'].includes(savedMode)?savedMode:'home',false);
+  const initialMode=allowedModes.includes(hashMode)?hashMode:(allowedModes.includes(savedMode)?savedMode:'home');
+  setMode(initialMode,false);
 })();

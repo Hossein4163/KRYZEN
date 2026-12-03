@@ -7,12 +7,145 @@ const root = () => $("#homeView");
 let tab = localStorage.getItem("kryzen.homeTab") || "overview";
 let data = null, health = null, timer = 0, busy = false;
 let renderedProject = "";
+let heroStageEl = null;
+let heroController = null;
+let heroMountPromise = null;
+let heroDisposed = false;
+let lastAnimatedKey = "";
 
 const TABS = [["overview", "Overview"], ["shots", "Screenshots"], ["skills", "Skills"], ["memory", "Memory"], ["system", "System"], ["settings", "Settings"]];
 
+/**
+ * Returns the persistent `#homeHero3dStage` host element for the Home 3D Neural Core,
+ * creating it once with its telemetry badge and reduced-motion/WebGL fallback layer.
+ *
+ * @returns {HTMLDivElement} Persistent 3D stage host element.
+ */
+function ensureHeroStageEl() {
+  if (heroStageEl) return heroStageEl;
+  const stage = document.createElement("div");
+  stage.id = "homeHero3dStage";
+  stage.className = "home-hero-3d";
+  stage.setAttribute("aria-label", "3D Neural Core visualization");
+  stage.innerHTML = `<span class="hero3d-badge">NEURAL CORE · 3D WEBGL</span><div class="hero3d-fallback">NEURAL CORE · TELEMETRY STANDBY</div>`;
+  heroStageEl = stage;
+  return stage;
+}
+
+/**
+ * Lazily imports `/ui/mesh3d.js`, attaches the persistent `#homeHero3dStage` into the
+ * spotlight slot when Home Overview is active, and resumes/resizes the WebGL controller.
+ * Falls back gracefully to `.hero3d-fallback` if WebGL or dynamic import fails.
+ *
+ * @returns {void}
+ */
+function syncHomeHero3D() {
+  const isHomeOverview = activeMode() === "home" && tab === "overview";
+  if (!isHomeOverview) {
+    heroController?.setPaused(true);
+    return;
+  }
+
+  const slot = $("#kzHomeBody")?.querySelector("[data-hero-slot]");
+  const stage = ensureHeroStageEl();
+  if (slot && slot.parentNode) {
+    slot.replaceWith(stage);
+  }
+
+  if (heroController) {
+    heroController.setPaused(document.hidden);
+    if (slot) heroController.resize();
+    return;
+  }
+
+  if (!heroMountPromise && !heroDisposed) {
+    heroMountPromise = import("/ui/mesh3d.js")
+      .then(mod => {
+        if (heroDisposed || typeof mod?.mountHomeHero3D !== "function") return null;
+        const ctrl = mod.mountHomeHero3D(stage);
+        heroController = ctrl;
+        const shouldPause = activeMode() !== "home" || tab !== "overview" || document.hidden;
+        ctrl.setPaused(shouldPause);
+        ctrl.resize();
+        return ctrl;
+      })
+      .catch(() => {
+        stage.classList.add("is-fallback");
+        stage.classList.remove("is-ready");
+        return null;
+      });
+  }
+}
+
+/**
+ * Pauses the Home 3D Neural Core render loop when leaving Home or backgrounding the tab.
+ *
+ * @returns {void}
+ */
+function pauseHomeHero3D() {
+  heroController?.setPaused(true);
+}
+
+/**
+ * Disposes the Home 3D Neural Core WebGL renderer and clears cached handles on page unload.
+ *
+ * @returns {void}
+ */
+function disposeHomeHero3D() {
+  heroDisposed = true;
+  if (heroController) {
+    try { heroController.dispose(); } catch (_) {}
+    heroController = null;
+  }
+  heroMountPromise = null;
+}
+
+/**
+ * Subtly animates newly rendered Home hero and KPI cards using `window.gsap` with
+ * GPU-composited `opacity` and `transform` properties only. Respects
+ * `prefers-reduced-motion: reduce` and `.still`, and never leaves cards hidden if GSAP fails.
+ *
+ * @param {HTMLElement} body - Home content container (`#kzHomeBody`).
+ * @param {string} animKey - Cache key preventing re-animation during 4s polling refreshes.
+ * @returns {void}
+ */
+function animateHomeCards(body, animKey) {
+  if (!body || lastAnimatedKey === animKey) return;
+  lastAnimatedKey = animKey;
+
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || document.body.classList.contains("still");
+  const gsap = window.gsap;
+  if (reduced || !gsap || typeof gsap.fromTo !== "function") return;
+
+  // Skip .workspace-spotlight (hosts WebGL canvas) and animate opacity only so CSS transitions never conflict.
+  const targets = [...body.querySelectorAll(".bento-col-primary > *, .bento-col-secondary > *, .workspace-activity .kz-card, .workspace-projects, .workspace-launch-deck, .workspace-system .kz-card")];
+  if (!targets.length) return;
+
+  try {
+    gsap.killTweensOf(targets);
+    gsap.fromTo(
+      targets,
+      { opacity: 0.25 },
+      { opacity: 1, duration: 0.24, stagger: 0.03, ease: "power2.out", clearProps: "opacity" }
+    );
+  } catch (_) {
+    for (const el of targets) {
+      el.style.opacity = "";
+    }
+  }
+}
+
+/**
+ * Renders the Workspace header shell with an architectural eyebrow, title, and
+ * horizontally aligned segmented pill tab bar (`#home-tab-*`) plus `#kzHomeBody`.
+ * Preserves full roving-tabindex keyboard navigation (`ArrowLeft`/`ArrowRight`/`Home`/`End`).
+ *
+ * @returns {void}
+ */
 function shell() {
   if (!TABS.some(([key]) => key === tab)) tab = "overview";
-  root().innerHTML = `<div class="kz-pad"><header class="workspace-heading"><h1>Workspace</h1>
+  root().innerHTML = `<div class="kz-pad"><header class="workspace-heading">
+    <div class="workspace-heading-title"><span class="kz-eyebrow">Obsidian Command</span><h1>Workspace</h1></div>
     <div class="kz-tabs" role="tablist" aria-label="Workspace sections">${TABS.map(([key, label]) =>
       `<button role="tab" id="home-tab-${key}" data-tab="${key}" aria-controls="kzHomeBody" aria-selected="${key === tab}" tabindex="${key === tab ? 0 : -1}">${label}</button>`).join("")}</div></header>
     <div id="kzHomeBody" role="tabpanel" tabindex="0" aria-labelledby="home-tab-${tab}"></div></div>`;
@@ -51,10 +184,18 @@ async function refresh(force = false) {
   } finally { busy = false; }
 }
 
+/**
+ * Renders the currently selected Home dashboard tab (`overview`, `system`, `skills`,
+ * `shots`, `memory`, or `settings`), mounts the 3D Neural Core slot on Overview,
+ * and triggers subtle GSAP entrance choreography on tab transitions.
+ *
+ * @returns {void}
+ */
 function render() {
   const body = $("#kzHomeBody");
   if (!body) return;
   renderedProject = currentProject();
+  if (tab !== "overview") pauseHomeHero3D();
   if (tab === "skills") return renderSkills(body);
   if (tab === "shots") return renderGallery(body);
   if (tab === "memory") return renderMemory(body);
@@ -64,44 +205,133 @@ function render() {
     ? `<div class="kz-empty" role="alert">${esc(data.error)} <button type="button" class="kz-btn" data-recheck>Try again</button></div>`
     : tab === "system"
       ? `<div class="workspace-system">${spendCard()}${healthCard()}</div>`
-      : `${projectSpotlight()}<div class="workspace-overview">${activitySection()}${projectsCard()}</div>`;
-  if (body.workspaceMarkup === markup) return;
+      : `${projectSpotlight()}<div class="workspace-overview overview-bento-grid"><div class="bento-col-primary">${projectsCard()}</div><div class="bento-col-secondary">${activitySection()}${quickLaunchDeck()}</div></div>`;
+  if (body.workspaceMarkup === markup) {
+    if (tab === "overview") syncHomeHero3D();
+    return;
+  }
   body.workspaceMarkup = markup;
   const focused = body.contains(document.activeElement) ? document.activeElement : null;
   const buttonKey = focused?.tagName === "BUTTON" ? focused.outerHTML : null;
   body.innerHTML = markup;
   wire(body);
+  if (tab === "overview") syncHomeHero3D();
+  animateHomeCards(body, `${tab}:${renderedProject || "none"}`);
   if (buttonKey) {
     const match = [...body.querySelectorAll("button")].find(button => button.outerHTML === buttonKey);
     (match || body).focus({preventScroll: true});
   }
 }
 
+/**
+ * Resolves live workspace telemetry counts (`agents`, `skills`, `tools`) from dashboard
+ * payload with DOM status-bar fallbacks so the Hero HUD stays accurate on first paint.
+ *
+ * @returns {{agents: number, skills: number, tools: number}} Non-negative integer counts.
+ */
+function workspaceTelemetryCounts() {
+  const num = (val, sel) => {
+    if (Number.isFinite(val)) return Math.max(0, Math.round(val));
+    const parsed = Number.parseInt($(sel)?.textContent || "0", 10);
+    return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+  };
+  const counts = data?.counts || data?.summary || {};
+  return {
+    agents: num(counts.agents ?? data?.agents?.length, "#overviewAgents"),
+    skills: num(counts.skills ?? data?.skills?.length, "#overviewSkills"),
+    tools: num(counts.tools ?? data?.tools?.length, "#overviewTools"),
+  };
+}
+
+/**
+ * Normalizes inline Markdown syntax (bold, underline-bold, inline code, ATX headings,
+ * and leading list bullets) into crisp plain editorial prose prior to HTML escaping.
+ *
+ * @param {unknown} raw - Raw text or Markdown snippet from plan or project metadata.
+ * @returns {string} Single-line plain editorial prose safe for `esc(...)`.
+ * @throws {never} Coerces nullish or non-string values safely without throwing.
+ */
+function cleanEditorialCopy(raw) {
+  if (raw == null) return "";
+  return String(raw)
+    .replace(/^\s*#{1,6}\s+/gm, "")
+    .replace(/^\s*[-*+]\s+/gm, "")
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/__([^_\n]+)__/g, "$1")
+    .replace(/`([^`\n]+)`/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Builds the full-bleed Home spotlight hero markup containing the `#homeHero3dStage`
+ * background layer, left-to-right obsidian gradient scrim, foreground mission control
+ * summary and tactical actions, and the top-right HUD telemetry capsule.
+ *
+ * @returns {string} Safe escaped HTML string for `.workspace-spotlight`.
+ */
 function projectSpotlight() {
   const slug = currentProject();
-  if (!slug) return `<section class="workspace-spotlight" aria-labelledby="current-project">
-    <div><h2 id="current-project">Add your first project</h2><p>Open a folder or create a project to start planning and working with your agents.</p>
-      <button type="button" class="kz-btn primary" data-add-project><i class="icon-plus" aria-hidden="true"></i>Add project</button></div>
-  </section>`;
+  const counts = workspaceTelemetryCounts();
+  const hudCounts = `<div class="spotlight-hud-metrics" aria-label="Workspace resources">
+    <div><strong>${counts.agents}</strong><span>Agents</span></div>
+    <div><strong>${counts.skills}</strong><span>Skills</span></div>
+    <div><strong>${counts.tools}</strong><span>Tools</span></div>
+  </div>`;
+
+  if (!slug) {
+    return `<section class="workspace-spotlight dash-hero liquid-bento" aria-labelledby="current-project">
+      <div class="hero3d-slot" data-hero-slot></div>
+      <div class="spotlight-scrim" aria-hidden="true"></div>
+      <div class="spotlight-main">
+        <span class="spotlight-eyebrow">Active Mission Control · Obsidian Neural Core</span>
+        <div class="spotlight-title"><span class="project-mark"><i class="icon-folder-open" aria-hidden="true"></i></span><h2 id="current-project">Add your first project</h2></div>
+        <p>Open a folder or create a project to start planning and orchestrating your autonomous agent team.</p>
+        <div class="spotlight-actions">
+          <button type="button" class="kz-btn primary" data-add-project><i class="icon-plus" aria-hidden="true"></i><span>Add project</span></button>
+          <button type="button" class="kz-btn" id="spotOpenMeshBtn" data-mode-jump="mesh"><i class="icon-network" aria-hidden="true"></i><span>Open 3D Mesh</span></button>
+        </div>
+      </div>
+      <aside class="spotlight-hud liquid-bento" aria-label="Neural Core telemetry">
+        <div class="spotlight-hud-pill"><span class="hud-dot" aria-hidden="true"></span><span>NEURAL CORE · 3D WEBGL</span></div>
+        ${hudCounts}
+      </aside>
+    </section>`;
+  }
+
   const project = (data.projects || []).find(item => item.slug === slug);
   const run = (data.running || []).find(item => item.project === slug);
   const total = project?.total || 0;
   const done = project?.done || 0;
-  const next = project?.next || (total > 0 && done === total ? "All planned tasks are complete." : "Open the plan to review the next milestone.");
-  return `<section class="workspace-spotlight" aria-labelledby="current-project">
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const fallbackNext = total > 0 && done === total
+    ? "All planned tasks are complete."
+    : "Open the plan to review the next milestone.";
+  const nextRaw = project?.next || fallbackNext;
+  const next = cleanEditorialCopy(nextRaw) || fallbackNext;
+
+  return `<section class="workspace-spotlight dash-hero liquid-bento" aria-labelledby="current-project">
+    <div class="hero3d-slot" data-hero-slot></div>
+    <div class="spotlight-scrim" aria-hidden="true"></div>
     <div class="spotlight-main">
+      <span class="spotlight-eyebrow">Active Mission Control · Obsidian Neural Core</span>
       <div class="spotlight-title"><span class="project-mark"><i class="icon-folder-open" aria-hidden="true"></i></span><h2 id="current-project" dir="auto">${esc(slug)}</h2></div>
       <p>${esc(next)}</p>
       <div class="spotlight-actions">
-        ${run ? `<button type="button" class="kz-btn primary" data-open="${esc(run.id)}">Open active run</button>` : ""}
-        <button type="button" class="kz-btn ${run ? "" : "primary"}" data-plan="${esc(slug)}">Open plan<i class="icon-arrow-up-right" aria-hidden="true"></i></button>
-        <button type="button" class="kz-btn workspace-quiet" data-chat>Open conversation</button>
+        ${run ? `<button type="button" class="kz-btn primary" data-open="${esc(run.id)}"><i class="icon-activity" aria-hidden="true"></i><span>Open active run</span></button>` : ""}
+        <button type="button" class="kz-btn ${run ? "" : "primary"}" data-plan="${esc(slug)}"><span>Open plan</span><i class="icon-arrow-up-right" aria-hidden="true"></i></button>
+        <button type="button" class="kz-btn" id="spotOpenMeshBtn" data-mode-jump="mesh"><i class="icon-network" aria-hidden="true"></i><span>Open 3D Mesh</span></button>
+        <button type="button" class="kz-btn workspace-quiet" id="spotOpenChatBtn" data-chat><span>Open conversation</span></button>
       </div>
     </div>
-    <div class="spotlight-progress">
-      <div><span>Plan progress</span><strong>${total ? Math.round(done / total * 100) + "%" : "No tasks yet"}</strong></div>
-      ${total ? `<progress aria-label="Plan tasks completed" value="${done}" max="${total}"></progress><span>${done} of ${total} tasks complete</span>` : ""}
-    </div>
+    <aside class="spotlight-hud liquid-bento" aria-label="Neural Core telemetry">
+      <div class="spotlight-hud-pill"><span class="hud-dot" aria-hidden="true"></span><span>NEURAL CORE · 3D WEBGL</span></div>
+      <div class="spotlight-progress">
+        <div><span>Plan progress</span><strong>${total ? pct + "%" : "No tasks yet"}</strong></div>
+        ${total ? `<progress aria-label="Plan tasks completed" value="${done}" max="${total}"></progress><span class="spotlight-progress-meta">${done} of ${total} tasks complete</span>` : ""}
+      </div>
+      ${hudCounts}
+    </aside>
   </section>`;
 }
 
@@ -161,25 +391,64 @@ function spendCard() {
     <div><div class="kz-eyebrow" style="margin-bottom:4px">By project</div><ul class="kz-list">${top(u.by_project).map(([k, v]) => `<li><span>${esc(k)}</span><span>${fmtTokens(v)}</span></li>`).join("") || '<li class="kz-muted">no data yet</li>'}</ul></div></div></section>`;
 }
 
+/**
+ * Builds the primary left-column Workspace Projects Deck with clickable `[data-select-project]`
+ * cards, inline task completion progress bars, and 1-click `[data-plan]` launch triggers.
+ *
+ * @returns {string} Safe HTML markup for `.workspace-projects`, or empty string when no projects exist.
+ */
 function projectsCard() {
   const projects = data.projects || [];
   if (!projects.length) return "";
   const selected = currentProject();
-  return `<section class="workspace-projects" aria-labelledby="workspace-projects">
-    <div class="workspace-project-heading"><h2 id="workspace-projects">Projects</h2>
+  return `<section class="workspace-projects liquid-bento" aria-labelledby="workspace-projects">
+    <div class="workspace-project-heading"><h2 id="workspace-projects">Projects <small>${projects.length} active</small></h2>
       <button type="button" class="kz-btn workspace-quiet" data-add-project title="Add project" aria-label="Add project"><i class="icon-plus" aria-hidden="true"></i></button></div>
     <ul>${projects.map(project => {
       const slug = esc(project.slug);
       const current = project.slug === selected;
-      return `<li>
+      const total = project.total || 0;
+      const done = project.done || 0;
+      const pct = total ? Math.round(done / total * 100) : 0;
+      return `<li class="${current ? "is-current" : ""} liquid-bento">
         <button type="button" class="workspace-project-select" data-select-project="${slug}" ${current ? 'aria-current="true"' : ""}>
           <i class="icon-${current ? "folder-open" : "folder"}" aria-hidden="true"></i>
           <div><strong dir="auto">${slug}</strong>
-          <span>${project.total ? `${project.done} of ${project.total} tasks complete` : "No tasks yet"}</span></div>
+          <span>${total ? `${done} of ${total} tasks complete · ${pct}%` : "No tasks yet"}</span>
+          <div class="proj-progress-track" aria-hidden="true"><i style="width:${pct}%"></i></div></div>
         </button>
         <button type="button" class="kz-btn workspace-quiet" data-plan="${slug}" title="Open plan" aria-label="Open plan for ${slug}"><i class="icon-arrow-up-right" aria-hidden="true"></i></button>
       </li>`;
     }).join("")}</ul></section>`;
+}
+
+/**
+ * Builds the quick-navigation spatial launch deck for jumping directly from Home
+ * into the 3D Spatial Mesh, Autonomous Bots matrix, or fullscreen 3D Showcase.
+ *
+ * @returns {string} Safe HTML markup for `.workspace-launch-deck`.
+ */
+function quickLaunchDeck() {
+  return `<section class="workspace-launch-deck liquid-bento" aria-labelledby="workspace-launch-title">
+    <h2 id="workspace-launch-title">Command Surfaces</h2>
+    <div class="launch-cards">
+      <button type="button" class="launch-card liquid-bento" data-mode-jump="mesh">
+        <span class="launch-ico"><i class="icon-network" aria-hidden="true"></i></span>
+        <span class="launch-copy"><strong>3D Spatial Mesh</strong><small>3D Brain Connectome &amp; Synapse Mesh</small></span>
+        <i class="icon-arrow-up-right" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="launch-card liquid-bento" data-mode-jump="bots">
+        <span class="launch-ico"><i class="icon-users" aria-hidden="true"></i></span>
+        <span class="launch-copy"><strong>Autonomous Bots</strong><small>Teammates, skills &amp; swarm lanes</small></span>
+        <i class="icon-arrow-up-right" aria-hidden="true"></i>
+      </button>
+      <a class="launch-card launch-card-showcase liquid-bento" href="/showcase">
+        <span class="launch-ico"><i class="icon-box" aria-hidden="true"></i></span>
+        <span class="launch-copy"><strong>3D Showcase</strong><small>Cinematic WebGL architecture tour</small></span>
+        <i class="icon-arrow-up-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  </section>`;
 }
 
 function healthCard() {
@@ -200,6 +469,7 @@ function wire(body) {
   body.onclick = async e => {
     const t = e.target.closest("button"); if (!t) return;
     const d = t.dataset;
+    if (d.modeJump) { setMode(d.modeJump); return; }
     if (d.open) { if (await window.openSession(d.open)) window.showChat(); return; }
     if ("chat" in d) return window.showChat();
     if ("addProject" in d) return window.openNewProject();
@@ -352,15 +622,15 @@ async function renderSettings(body) {
     </select>`, "Automatic failover tries the primary provider, then the secondary provider, then local Ollama.");
 
   body.innerHTML = `<section class="runtime-settings" aria-labelledby="runtimeSettingsTitle">
-    <header class="settings-heading"><h2 id="runtimeSettingsTitle">Runtime settings</h2><p>Changes apply to new runs.</p></header>
+    <header class="settings-heading liquid-bento"><h2 id="runtimeSettingsTitle">Runtime settings</h2><p>Changes apply to new runs.</p></header>
     <form id="kzSettings">
       ${group("models", "Providers and models", `
         ${provider}
         ${text("openai_base_url", "API endpoint", "https://generativelanguage.googleapis.com/v1beta/openai/")}
         <p class="settings-note">${s.provider_key_configured ? "Provider key is configured in the server environment." : "Set the provider key in the server environment."}</p>
-        ${text("tier_reasoning", "Reasoning model", "gemini-3.8-flash", "Orchestrator, Architect, and QA.")}
-        ${text("tier_fast", "Fast model", "gemini-3-flash", "Build, Design, Content, and SEO.")}
-        ${text("tier_compact", "Compact model", "gemini-3-flash", "Summarization and project memory.")}
+        ${text("tier_reasoning", "Reasoning model", "gemini-4-hydrogen-medium", "Orchestrator, Architect, and QA.")}
+        ${text("tier_fast", "Fast model", "gemini-4-hydrogen-medium", "Build, Design, Content, and SEO.")}
+        ${text("tier_compact", "Compact model", "gemini-4-hydrogen-medium", "Summarization and project memory.")}
         ${text("ollama_base_url", "Ollama endpoint", "http://127.0.0.1:11434", "Local fallback.")}
       `)}
       ${group("limits", "Run limits", `
@@ -417,8 +687,8 @@ async function renderSettings(body) {
 }
 
 // ---------------------------------------------------------------- lifecycle
-function start() { tab = localStorage.getItem("kryzen.homeTab") || tab; shell(); render(); refresh(); clearInterval(timer); timer = setInterval(() => refresh(), 4000); }
-onMode(m => { if (m === "home") start(); else clearInterval(timer); });
+function start() { lastAnimatedKey = ""; tab = localStorage.getItem("kryzen.homeTab") || tab; shell(); render(); refresh(); clearInterval(timer); timer = setInterval(() => refresh(), 4000); }
+onMode(m => { if (m === "home") start(); else { clearInterval(timer); pauseHomeHero3D(); } });
 if (activeMode() === "home") start();
 onEvent(ev => { if (activeMode() === "home" && ["turn_start", "turn_end", "approval_request", "approval_done", "budget", "queue_started", "task_state"].includes(ev.type)) setTimeout(refresh, 300); });
 window.addEventListener("kryzen:inbox", () => refresh());
@@ -433,4 +703,8 @@ function updateProject() {
 }
 $("#proj").addEventListener("change", updateProject);
 window.addEventListener("jarvis:projects-ready", updateProject);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && activeMode() === "home") refresh(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseHomeHero3D();
+  else if (activeMode() === "home") { syncHomeHero3D(); refresh(); }
+});
+window.addEventListener("pagehide", disposeHomeHero3D);

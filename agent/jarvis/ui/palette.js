@@ -11,6 +11,7 @@ const GROUP_ICONS = {
 const VIEWS = [
   ["home", "Home dashboard"],
   ["mesh", "Agent mesh"],
+  ["bots", "Autonomous Bots & Teammates"],
   ["flow", "Flow studio & canvases"],
   ["plan", "Plan studio (docs/plan/PLAN.md)"],
   ["code", "Code workspace & IDE"],
@@ -31,6 +32,10 @@ const CONTROL = [
   ["advanced", "Advanced vault & code files"]
 ];
 
+/**
+ * Collects all static workspace navigation, action, and settings items for the command palette.
+ * @returns {Array<{group: string, label: string, run: Function, hint: string}>} Static palette entries.
+ */
 function collectStatic() {
   const out = [];
   const add = (group, label, run, hint = "") => out.push({group, label, run, hint});
@@ -38,6 +43,10 @@ function collectStatic() {
   VIEWS.forEach(([m, l]) => add("Go to", l, () => {
     setMode(m);
   }));
+
+  add("Go to", "Open 3D WebGL Showcase", () => {
+    window.location.assign("/showcase");
+  }, "/showcase");
 
   add("Actions", "New chat session", () => document.getElementById("newBtn")?.click(), "");
   add("Actions", "New project…", () => document.getElementById("newProjectBtn")?.click());

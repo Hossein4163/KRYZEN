@@ -34,12 +34,12 @@ class Milestone2Tests(unittest.TestCase):
         router = engine.ModelRouter(e)
         
         reasoning_model = router.get_tier_model("Architect Agent")
-        self.assertEqual(reasoning_model, runtime_settings.get().get("tier_reasoning", "gemini-3.8-flash"))
+        self.assertEqual(reasoning_model, runtime_settings.get().get("tier_reasoning", "gemini-4-hydrogen-medium"))
         
         fast_model = router.get_tier_model("Build Agent")
-        self.assertEqual(fast_model, runtime_settings.get().get("tier_fast", "gemini-3-flash"))
+        self.assertEqual(fast_model, runtime_settings.get().get("tier_fast", "gemini-4-hydrogen-medium"))
 
-        agent_agy = engine.AgentSpec("Orch", "agy/gemini-3.8-flash", "sys", 1, [])
+        agent_agy = engine.AgentSpec("Orch", "agy/gemini-4-hydrogen-medium", "sys", 1, [])
         chain_agy = router.get_chain(agent_agy)
         self.assertEqual(chain_agy[0][0], "agy")
 

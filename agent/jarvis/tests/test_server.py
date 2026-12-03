@@ -223,6 +223,141 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(len(res_gamma["sessions"]), 0)
 
+    def test_showcase_and_landing_routes_serve_html(self):
+        """Verify GET /showcase and GET /landing return 200 HTML with K.R.Y.Z.E.N showcase markup.
+
+        @returns: None.
+        """
+        for path in ("/showcase", "/landing"):
+            with urllib.request.urlopen(self.base + path, timeout=3) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_content_type(), "text/html")
+                html = response.read().decode("utf-8")
+                self.assertIn("K.R.Y.Z.E.N", html)
+                self.assertIn("sc-body", html)
+
+    def test_vendor_js_and_mjs_assets_serve_javascript_mime(self):
+        """Verify vendor JS bundles and .mjs assets return 200 with JavaScript MIME type.
+
+        @returns: None.
+        """
+        for path in (
+            "/assets/vendor/three.module.js",
+            "/assets/vendor/OrbitControls.js",
+            "/ui/brain3d.js",
+            "/ui/mesh3d.js",
+            "/ui/showcase.js",
+        ):
+            with urllib.request.urlopen(self.base + path, timeout=3) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_content_type(), "text/javascript")
+                body = response.read().decode("utf-8")
+                self.assertGreater(len(body), 0)
+                if path == "/ui/brain3d.js":
+                    for sym in (
+                        "createBrainCoreAssembly",
+                        "computeBrainStagePositions",
+                        "computeBrainAgentPosition",
+                        "createNeuronSomaMaterial",
+                        "createAxonalConduitMaterial",
+                        "createSynapticHaloRingMaterial",
+                    ):
+                        self.assertIn(sym, body)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_here = Path(tmp)
+            assets_dir = tmp_here / "assets"
+            assets_dir.mkdir()
+            (assets_dir / "probe.mjs").write_text("export const ok = true;\n", encoding="utf-8")
+            with patch.object(server, "HERE", tmp_here):
+                with urllib.request.urlopen(self.base + "/assets/probe.mjs", timeout=3) as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.headers.get_content_type(), "text/javascript")
+                    self.assertIn(b"export const ok = true;", response.read())
+
+    def test_bot_routine_http_lifecycle_and_errors(self):
+        """Verify POST /api/bots/routine, /routine/run, and /routine/delete contracts and errors.
+
+        @returns: None.
+        """
+        import bots
+        bots_file = Path(self.temp.name) / "bots.json"
+        with patch.object(bots, "_bots_file", return_value=bots_file):
+            code, res = self.request(
+                "/api/bots/routine",
+                {
+                    "id": "fullstack-builder",
+                    "routine": {
+                        "id": "rt-http",
+                        "title": "HTTP Routine",
+                        "schedule": "0 9 * * *",
+                        "prompt": "Run smoke check",
+                    },
+                },
+            )
+            self.assertEqual(code, 200)
+            self.assertTrue(res["ok"])
+            self.assertIn("rt-http", [r["id"] for r in res["bot"]["routines"]])
+
+            with patch("codetools.agy", return_value={"job_id": "job-http-rt"}):
+                code, run_res = self.request(
+                    "/api/bots/routine/run",
+                    {"id": "fullstack-builder", "routine_id": "rt-http", "slug": ""},
+                )
+            self.assertEqual(code, 200)
+            self.assertTrue(run_res["ok"])
+            self.assertEqual(run_res["job_id"], "job-http-rt")
+            self.assertEqual(run_res["routine_id"], "rt-http")
+
+            code, del_res = self.request(
+                "/api/bots/routine/delete",
+                {"id": "fullstack-builder", "routine_id": "rt-http"},
+            )
+            self.assertEqual(code, 200)
+            self.assertTrue(del_res["ok"])
+            self.assertEqual(del_res["deleted_routine"], "rt-http")
+
+            # Structured JSON errors for invalid inputs and bridge failures
+            code, err_add = self.request(
+                "/api/bots/routine",
+                {"id": "fullstack-builder", "routine": {"prompt": ""}},
+            )
+            self.assertEqual(code, 400)
+            self.assertFalse(err_add["ok"])
+            self.assertIn("error", err_add)
+
+            code, err_run = self.request(
+                "/api/bots/routine/run",
+                {"id": "fullstack-builder", "routine_id": "missing-rt"},
+            )
+            self.assertEqual(code, 400)
+            self.assertFalse(err_run["ok"])
+            self.assertIn("error", err_run)
+
+            code, err_del = self.request(
+                "/api/bots/routine/delete",
+                {"id": "fullstack-builder", "routine_id": "missing-rt"},
+            )
+            self.assertEqual(code, 400)
+            self.assertFalse(err_del["ok"])
+            self.assertIn("error", err_del)
+
+            self.request(
+                "/api/bots/routine",
+                {
+                    "id": "fullstack-builder",
+                    "routine": {"id": "rt-err", "title": "Err", "prompt": "Fail"},
+                },
+            )
+            with patch("codetools.agy", side_effect=RuntimeError("bridge down")):
+                code, err_500 = self.request(
+                    "/api/bots/routine/run",
+                    {"id": "fullstack-builder", "routine_id": "rt-err"},
+                )
+            self.assertEqual(code, 500)
+            self.assertFalse(err_500["ok"])
+            self.assertIn("RuntimeError", err_500["error"])
+
 
 class RuntimeContextTests(unittest.TestCase):
     def test_selected_project_receives_fresh_resume_decision(self):

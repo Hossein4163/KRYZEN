@@ -3,7 +3,7 @@
   "name": "DevPilot – Agentic Project Builder",
   "nodes": [
     {
-      "id": "109aaf50-ff23-47c2-be31-12f91e2ae246",
+      "id": "44709174-c1d9-4c17-b4d9-18db902832e7",
       "name": "Note: DevPilot",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "e7ebddef-e4d3-40b6-9ac1-ea6121aa03c9",
+      "id": "90cd3393-4053-440c-9c00-7c8a9dfaa718",
       "name": "Note: 1 · Entry & orchestration",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -35,7 +35,7 @@
       }
     },
     {
-      "id": "34a83ff2-d0bd-42bc-bb6e-0cc590b65b50",
+      "id": "3d8a7edb-5155-435e-94c5-c1982343a01c",
       "name": "DevPilot Chat",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
@@ -58,7 +58,7 @@
       "notesInFlow": true
     },
     {
-      "id": "2aae36e0-f239-48f0-9171-4512c0ae543c",
+      "id": "7bd5df06-46db-49a3-9dea-611fbf9be87a",
       "name": "Auto-Resume Entry",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
@@ -73,7 +73,7 @@
       "notesInFlow": true
     },
     {
-      "id": "ec98f7fa-c290-4e01-90ff-9f3ce30997f6",
+      "id": "e5e5ccdd-278c-4800-a8e2-0dd077a060da",
       "name": "DevPilot Orchestrator",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -92,7 +92,7 @@
       "notesInFlow": true
     },
     {
-      "id": "f1282b9c-e90d-44bb-b5ad-86ea4dc4616e",
+      "id": "fbe940ac-15e0-4e28-ab9d-4f9d25c9311b",
       "name": "Orchestrator Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -101,7 +101,7 @@
         20
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -116,11 +116,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "5fe7691d-c084-46e2-ad72-28cd942c16ed",
+      "id": "bd957b4c-6f9d-407f-94fc-288a32f1a897",
       "name": "Conversation Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
@@ -135,7 +135,7 @@
       "notesInFlow": true
     },
     {
-      "id": "c108dbec-c76a-4cc3-bb64-7246e912f552",
+      "id": "16342bac-c40e-4556-a16d-995d7ddaeafa",
       "name": "Orchestrator: Think",
       "type": "@n8n/n8n-nodes-langchain.toolThink",
       "typeVersion": 1.1,
@@ -148,7 +148,7 @@
       }
     },
     {
-      "id": "a4ba2520-8a56-462b-878a-23b908c87b5c",
+      "id": "5f0009bd-ae1d-4285-9cf2-a8d336c30d48",
       "name": "Orchestrator: Resume Project",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -183,7 +183,7 @@
       }
     },
     {
-      "id": "ecd2c498-029b-4a13-88e7-f3258dde9d49",
+      "id": "8c2b6018-7223-431f-95c6-065589dc639f",
       "name": "Orchestrator: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -246,7 +246,7 @@
       }
     },
     {
-      "id": "58d67a18-6bc9-47ed-abca-5ba500d269f7",
+      "id": "6990f954-a409-411c-ba7c-c823bddb9fee",
       "name": "Orchestrator: Create Project",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -289,7 +289,7 @@
       }
     },
     {
-      "id": "cc93da37-ff38-4236-aa08-fbd4032644d0",
+      "id": "60d49f2a-d347-41b6-b023-3ce4bdfb3929",
       "name": "Orchestrator: List Projects",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -324,7 +324,7 @@
       }
     },
     {
-      "id": "66afa5f1-f2e4-4bb6-9cb8-ec0ebe21342d",
+      "id": "67d03150-bdb1-4d4d-b7d0-e41fc2636e25",
       "name": "Orchestrator: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -363,7 +363,7 @@
       }
     },
     {
-      "id": "f0a7c927-841b-4683-9518-9a072b1fda45",
+      "id": "1711776b-1e3b-49f1-bd37-789e9d638eba",
       "name": "Orchestrator: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -406,7 +406,7 @@
       }
     },
     {
-      "id": "6b2fd06e-89a0-4671-883c-48e8dfd87ca9",
+      "id": "7601db34-5361-4d29-a9e5-d5a768b4a85b",
       "name": "Orchestrator: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -449,7 +449,7 @@
       }
     },
     {
-      "id": "0e9e6534-9af7-4d96-a500-f8a6535211b3",
+      "id": "ad86d5d4-e373-4ebd-9d68-60cbfb060521",
       "name": "Orchestrator: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -484,7 +484,7 @@
       }
     },
     {
-      "id": "57b5db6d-6dc6-426f-8dde-bcb13215d859",
+      "id": "37a7e4d0-e150-4091-8693-36bb3cd7d475",
       "name": "Orchestrator: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -523,7 +523,7 @@
       }
     },
     {
-      "id": "684ec2de-84c1-4ca8-8f2b-887e520f80b8",
+      "id": "e4baf12e-6f11-4e4c-b58e-5819a5e9ff0c",
       "name": "Note: 2 · Product Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -532,14 +532,14 @@
         380
       ],
       "parameters": {
-        "content": "## 2 · Product Agent\nproduct manager: PRD, user stories, MVP scope, feature requirements and roadmap  ·  model `gemini-3.8-flash`  ·  max 45 steps",
+        "content": "## 2 · Product Agent\nproduct manager: PRD, user stories, MVP scope, feature requirements and roadmap  ·  model `gemini-4-hydrogen-medium`  ·  max 45 steps",
         "width": 1000,
         "height": 760,
         "color": 6
       }
     },
     {
-      "id": "6999cfc3-01cc-464b-8f7e-d4ef0264da3a",
+      "id": "29c6a1fa-6744-476c-bcb7-61b6c4f6233f",
       "name": "Product Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -559,7 +559,7 @@
       "notesInFlow": true
     },
     {
-      "id": "0bdc0085-8959-4277-948e-a335054f9ae2",
+      "id": "9c1524b2-c9b7-466d-8bf1-e9d28cb9354f",
       "name": "Product Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -568,7 +568,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -583,11 +583,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "68ae079c-9035-40e7-bb86-62e6391f4e0d",
+      "id": "952ee774-f3cc-43a5-8daf-1ab19b11e49d",
       "name": "Product: Think",
       "type": "@n8n/n8n-nodes-langchain.toolThink",
       "typeVersion": 1.1,
@@ -600,7 +600,7 @@
       }
     },
     {
-      "id": "e015273f-0d7f-44a2-ab6e-c6d8ff0851ba",
+      "id": "042a7edf-a686-449b-a711-be9de62b831b",
       "name": "Product: Resume Project",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -635,7 +635,7 @@
       }
     },
     {
-      "id": "e8f2c2e5-b254-49b2-b879-c62f5ad6bd59",
+      "id": "9f569989-5fa1-4e1b-a09f-9011e0b3263c",
       "name": "Product: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -698,7 +698,7 @@
       }
     },
     {
-      "id": "31133413-bdc3-4c3c-80a6-a2e0eee4994f",
+      "id": "b2c3c45c-bc6c-48e7-a88a-3dd1e2893815",
       "name": "Product: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -741,7 +741,7 @@
       }
     },
     {
-      "id": "ee6f7957-4215-43bf-82b4-03b9ccb27e29",
+      "id": "bdae72f6-d5de-4491-bb24-99dc31af077d",
       "name": "Product: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -784,7 +784,7 @@
       }
     },
     {
-      "id": "6a452b14-023b-4f9c-afe1-7acf4a398d27",
+      "id": "77875d31-dcb1-4504-9c36-c387c76633aa",
       "name": "Product: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -823,7 +823,7 @@
       }
     },
     {
-      "id": "f6981c03-7447-4176-a932-bf36e4769921",
+      "id": "271bae97-c591-4b44-b655-eba1233a34a3",
       "name": "Product: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -858,7 +858,7 @@
       }
     },
     {
-      "id": "b9c2c873-ca6d-4c44-91c3-cb8050e069b8",
+      "id": "d38b8f40-6d2d-42a5-8ef3-9f73dd2177b9",
       "name": "Product: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -897,7 +897,7 @@
       }
     },
     {
-      "id": "caeeffdd-0dd8-4172-8a78-8ba4d7f5af90",
+      "id": "02a26e50-a8f1-4cb6-a121-028f799b9474",
       "name": "Product: Web Search",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -932,7 +932,7 @@
       }
     },
     {
-      "id": "8a750459-ce61-43b5-bd94-4f6726823c89",
+      "id": "ca817baf-8a3e-4bb5-aad0-fd976eb3c769",
       "name": "Product: Fetch Page",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -967,7 +967,7 @@
       }
     },
     {
-      "id": "e7983f43-f9fd-4b19-8c9c-7b6b9d477233",
+      "id": "83170230-fd67-4955-b884-feee22e4eff6",
       "name": "Product: Browser",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1002,7 +1002,7 @@
       }
     },
     {
-      "id": "327ab3be-8dd1-452c-904c-9a750ce54e64",
+      "id": "b85d2f24-c979-47a9-b91d-48ef10ffd312",
       "name": "Note: 3 · Architect Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -1011,14 +1011,14 @@
         380
       ],
       "parameters": {
-        "content": "## 3 · Architect Agent\nsystem architect: system design, schemas, API contracts, tech stack and scalability  ·  model `gemini-3.8-flash`  ·  max 50 steps",
+        "content": "## 3 · Architect Agent\nsystem architect: system design, schemas, API contracts, tech stack and scalability  ·  model `gemini-4-hydrogen-medium`  ·  max 50 steps",
         "width": 1000,
         "height": 760,
         "color": 5
       }
     },
     {
-      "id": "a6397fba-fc93-4ae1-bdf9-b3ea93ff7f35",
+      "id": "e2c5694b-3aab-4887-a5f4-675b6dc7c16b",
       "name": "Architect Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -1038,7 +1038,7 @@
       "notesInFlow": true
     },
     {
-      "id": "e33b7cb5-6415-432b-9b74-81455eb38754",
+      "id": "abfa9d5a-89df-402b-8765-bf49be9db7ed",
       "name": "Architect Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -1047,7 +1047,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -1062,11 +1062,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "20d62c93-a98a-4574-a7be-9a1d50b8d2fd",
+      "id": "51914ac2-2b30-407c-92e1-c3b9d8a6f56c",
       "name": "Architect: Think",
       "type": "@n8n/n8n-nodes-langchain.toolThink",
       "typeVersion": 1.1,
@@ -1079,7 +1079,7 @@
       }
     },
     {
-      "id": "7a297c26-740c-4fbb-acbe-34b06be30474",
+      "id": "3edb53bf-5094-4877-8715-2ed4e2edeeca",
       "name": "Architect: Resume Project",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1114,7 +1114,7 @@
       }
     },
     {
-      "id": "609eb989-fc3f-48e3-8cbb-c8289dd483e7",
+      "id": "cb98e1ed-b82f-464c-8d5a-bef1b211f04e",
       "name": "Architect: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1177,7 +1177,7 @@
       }
     },
     {
-      "id": "d50d00b0-f934-4ba2-a99a-ed393b7b6253",
+      "id": "86f4f16b-cbcc-44b8-acaf-b8ed3a6de180",
       "name": "Architect: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1220,7 +1220,7 @@
       }
     },
     {
-      "id": "7f126d2e-7fca-4d54-a051-a25a9b008582",
+      "id": "b17e725c-ea9e-4571-9f29-ac104cce6279",
       "name": "Architect: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1263,7 +1263,7 @@
       }
     },
     {
-      "id": "857dcea1-e51a-4e60-8104-51e3047df187",
+      "id": "d687b99b-72af-40e7-9cf1-23b24a03f5dc",
       "name": "Architect: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1302,7 +1302,7 @@
       }
     },
     {
-      "id": "1464ff6b-7f6f-42a0-8d6e-b29a66098c12",
+      "id": "1f74bb25-30d6-4e3d-a61d-d813f85220d3",
       "name": "Architect: Shell",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1349,7 +1349,7 @@
       }
     },
     {
-      "id": "c7f286d1-de29-4fa8-bec2-7757c7481e07",
+      "id": "3bd162db-abee-4393-a559-f0e66d05763e",
       "name": "Architect: Antigravity CLI",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1408,7 +1408,7 @@
       }
     },
     {
-      "id": "8a733e42-5824-4ebe-b9e3-d05f42f159fe",
+      "id": "671dc64e-3d2f-41e8-bc57-a24c8f8cad4e",
       "name": "Architect: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1443,7 +1443,7 @@
       }
     },
     {
-      "id": "4cf93e25-aa48-40d3-a7db-66d5de3f6b94",
+      "id": "c1e45b05-f7a0-4cdc-b0c8-52f96f01c093",
       "name": "Architect: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1482,7 +1482,7 @@
       }
     },
     {
-      "id": "a3eb5cc6-65e6-434f-96f6-0156075dbd51",
+      "id": "7f68c49a-b77f-4741-9254-a060650e8b56",
       "name": "Architect: Web Search",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1517,7 +1517,7 @@
       }
     },
     {
-      "id": "676dae44-d3af-42e3-ad01-be3c2a6481a0",
+      "id": "1e1f58ba-955a-4609-93be-9f7ab713da12",
       "name": "Architect: Fetch Page",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1552,7 +1552,7 @@
       }
     },
     {
-      "id": "59f5e6ae-782f-42de-a331-b831ac728dde",
+      "id": "4646ed9a-86e6-4e94-8264-3e05b82298b7",
       "name": "Note: 4 · Design Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -1561,14 +1561,14 @@
         380
       ],
       "parameters": {
-        "content": "## 4 · Design Agent\nUI/UX designer: design systems, wireframes, user journeys, responsive tokens and WCAG accessibility  ·  model `gemini-3.8-flash`  ·  max 50 steps",
+        "content": "## 4 · Design Agent\nUI/UX designer: design systems, wireframes, user journeys, responsive tokens and WCAG accessibility  ·  model `gemini-4-hydrogen-medium`  ·  max 50 steps",
         "width": 1000,
         "height": 760,
         "color": 6
       }
     },
     {
-      "id": "9ca69c08-3118-4f05-91e0-83c7550254c3",
+      "id": "c0205be2-576f-45eb-8618-c8cb2b911899",
       "name": "Design Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -1588,7 +1588,7 @@
       "notesInFlow": true
     },
     {
-      "id": "18e2d7fc-1b22-43ee-a048-4851ccea004a",
+      "id": "b1ffec48-3c7a-4187-9623-72c9569a77e0",
       "name": "Design Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -1597,7 +1597,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -1612,11 +1612,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "40c77f35-3118-424e-9875-06047a31c454",
+      "id": "88d3d8f9-8656-4563-893a-647ceba40447",
       "name": "Design: Think",
       "type": "@n8n/n8n-nodes-langchain.toolThink",
       "typeVersion": 1.1,
@@ -1629,7 +1629,7 @@
       }
     },
     {
-      "id": "63baea7e-296b-4a2c-bdd1-e0f24facbbe4",
+      "id": "3243e22a-7876-49ff-8ef2-f60fc9a2201d",
       "name": "Design: Resume Project",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1664,7 +1664,7 @@
       }
     },
     {
-      "id": "77acc774-5fd2-4f1d-bc37-41c5d2e7b098",
+      "id": "1c203603-7797-42bf-8c31-80e4c13b18af",
       "name": "Design: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1727,7 +1727,7 @@
       }
     },
     {
-      "id": "e925e8f1-3d33-4e9d-9842-e516321fcf2b",
+      "id": "00143654-0c51-4771-a1ca-98e4af03157e",
       "name": "Design: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1770,7 +1770,7 @@
       }
     },
     {
-      "id": "17ac90ff-6b59-42b4-a859-4adccd0b3e56",
+      "id": "0236bde3-3f40-4684-8830-38908c7208a2",
       "name": "Design: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1813,7 +1813,7 @@
       }
     },
     {
-      "id": "8effaeb1-27f3-4c5a-baea-6b4c6cea0e82",
+      "id": "62749d31-5775-4850-a65b-2e32f4cf8c7a",
       "name": "Design: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1852,7 +1852,7 @@
       }
     },
     {
-      "id": "bf59d8d8-b247-4d2d-adde-a2aa667623bb",
+      "id": "72ccc07e-a1f3-4468-9f85-53ea677c9a93",
       "name": "Design: Browser",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1887,7 +1887,7 @@
       }
     },
     {
-      "id": "c631e21f-2516-44d2-8097-04f316b3a5b5",
+      "id": "469459b2-f836-4e81-a42f-232230d67f8e",
       "name": "Design: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1922,7 +1922,7 @@
       }
     },
     {
-      "id": "bc63b5a6-a02f-4f15-857d-0150e84f0360",
+      "id": "90675577-0c97-4903-952a-de1c6f27b0b2",
       "name": "Design: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1961,7 +1961,7 @@
       }
     },
     {
-      "id": "f9590532-a168-40ae-b053-91c50e3a03b8",
+      "id": "221be0e0-bbe7-41ee-b15c-6ce19cea1ecb",
       "name": "Design: Web Search",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -1996,7 +1996,7 @@
       }
     },
     {
-      "id": "e434bcf8-4a4d-4795-bbef-a09b861482ba",
+      "id": "46867a50-2a08-4bb5-89f3-e16c119325fe",
       "name": "Design: Fetch Page",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2031,7 +2031,7 @@
       }
     },
     {
-      "id": "1a0b9bc9-89e3-4c1f-8429-5d2a6c928906",
+      "id": "f28eff69-f160-4c0e-b96c-b7f5ad03ba76",
       "name": "Note: 5 · Research Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -2040,14 +2040,14 @@
         380
       ],
       "parameters": {
-        "content": "## 5 · Research Agent\nmarket & tech researcher: competitor benchmarks, stack research and API verification  ·  model `gemini-3.8-flash`  ·  max 40 steps",
+        "content": "## 5 · Research Agent\nmarket & tech researcher: competitor benchmarks, stack research and API verification  ·  model `gemini-4-hydrogen-medium`  ·  max 40 steps",
         "width": 1000,
         "height": 760,
         "color": 4
       }
     },
     {
-      "id": "befa4b39-c4fb-4cdb-9d73-7c60bd92d634",
+      "id": "ae089b49-d018-4921-8f10-d4efa46f704c",
       "name": "Research Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -2067,7 +2067,7 @@
       "notesInFlow": true
     },
     {
-      "id": "78022516-1734-4aa5-a0f0-e65b4b47be03",
+      "id": "19ae5bb7-9781-4b95-b966-aeed43b8b64f",
       "name": "Research Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -2076,7 +2076,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -2091,11 +2091,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "dc0a4bd6-4744-4454-bb23-a52902036a83",
+      "id": "793c8fd1-12c3-4ec6-8f10-fb824345c023",
       "name": "Research: Web Search",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2130,7 +2130,7 @@
       }
     },
     {
-      "id": "83b7b39e-ac80-470b-9726-d190661fd787",
+      "id": "b0e5da3c-613b-4426-bb49-a9310a526d7a",
       "name": "Research: Fetch Page",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2165,7 +2165,7 @@
       }
     },
     {
-      "id": "a13787e6-ca6f-49cf-bdf1-eedff5d6f129",
+      "id": "f1871bbf-98ea-4ba2-b495-310a0f06ff2d",
       "name": "Research: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2208,7 +2208,7 @@
       }
     },
     {
-      "id": "81107760-fc5d-4049-be45-9a6add697c94",
+      "id": "4052db0a-6b5e-4452-9b62-3279da95bc71",
       "name": "Research: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2251,7 +2251,7 @@
       }
     },
     {
-      "id": "727b7513-98da-45f3-90c1-dd5b5ff8625c",
+      "id": "b2ff36cf-39b9-4335-8378-5f4a6b5759ca",
       "name": "Research: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2286,7 +2286,7 @@
       }
     },
     {
-      "id": "8db9b205-b94e-4ae3-b30a-857de403dc87",
+      "id": "a2b94c9c-59a5-45c2-92c7-f5fd67219a3a",
       "name": "Research: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2325,7 +2325,7 @@
       }
     },
     {
-      "id": "c70f7166-4f6d-4a7b-a107-a2d1c6b461ef",
+      "id": "0c338834-a1a7-413d-a21a-9c49a24a1641",
       "name": "Note: 6 · Reference Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -2334,14 +2334,14 @@
         380
       ],
       "parameters": {
-        "content": "## 6 · Reference Agent\nvisual reference researcher: screenshots, layout analysis, UI patterns and palettes  ·  model `gemini-3.8-flash`  ·  max 50 steps",
+        "content": "## 6 · Reference Agent\nvisual reference researcher: screenshots, layout analysis, UI patterns and palettes  ·  model `gemini-4-hydrogen-medium`  ·  max 50 steps",
         "width": 1000,
         "height": 760,
         "color": 6
       }
     },
     {
-      "id": "b8b6dd18-d809-481e-b9b6-dfdb6ddc62d2",
+      "id": "8e6554ba-57f2-4312-8c23-7e5a67d076d1",
       "name": "Reference Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -2361,7 +2361,7 @@
       "notesInFlow": true
     },
     {
-      "id": "b8adfe56-a244-466e-ad48-6ff207a2fe68",
+      "id": "a38b4a2b-569d-42c0-8034-915fd99abeb5",
       "name": "Reference Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -2370,7 +2370,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -2385,11 +2385,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "667b04a5-a416-4c05-8f70-b7bfcf7ee494",
+      "id": "a17d0245-fac9-4513-acd0-34d4e5ea1744",
       "name": "Reference: Web Search",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2424,7 +2424,7 @@
       }
     },
     {
-      "id": "4cf8cd93-bfa6-41f3-943f-f2360351363c",
+      "id": "3f55ec99-43f6-4030-a5bc-f0f29f680d06",
       "name": "Reference: Fetch Page",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2459,7 +2459,7 @@
       }
     },
     {
-      "id": "c23ee9c3-b6ea-4438-905c-fdd8ca02dfb2",
+      "id": "def4d523-7bc0-47de-ab44-df94f2888b2a",
       "name": "Reference: Browser",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2494,7 +2494,7 @@
       }
     },
     {
-      "id": "b0e03943-b44b-4787-9689-600262c6498e",
+      "id": "75b6165f-1d55-4c02-9201-b2545a3c2f20",
       "name": "Reference: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2537,7 +2537,7 @@
       }
     },
     {
-      "id": "017e1042-19b1-4aea-98b8-9c3cdc047735",
+      "id": "a35a0e1a-91fd-489b-9166-8174df80599c",
       "name": "Reference: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2580,7 +2580,7 @@
       }
     },
     {
-      "id": "66794ca9-0481-4e96-aff0-311a185818c7",
+      "id": "f47fa93e-9357-4686-be13-7cd9eec4baf5",
       "name": "Reference: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2615,7 +2615,7 @@
       }
     },
     {
-      "id": "26af0321-6784-4e06-93a7-fed9c243db15",
+      "id": "944ee659-5ee4-486b-9620-f114ca387eda",
       "name": "Reference: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2654,7 +2654,7 @@
       }
     },
     {
-      "id": "065ebccd-54b7-4f5b-9344-acbd99324814",
+      "id": "0b0f151d-047e-46d4-8101-40448b70c3a0",
       "name": "Note: 7 · Planner Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -2663,14 +2663,14 @@
         380
       ],
       "parameters": {
-        "content": "## 7 · Planner Agent\nproject planner: task breakdown, milestones, acceptance criteria and execution plan  ·  model `gemini-3.8-flash`  ·  max 40 steps",
+        "content": "## 7 · Planner Agent\nproject planner: task breakdown, milestones, acceptance criteria and execution plan  ·  model `gemini-4-hydrogen-medium`  ·  max 40 steps",
         "width": 1000,
         "height": 760,
         "color": 2
       }
     },
     {
-      "id": "bf7ec3c8-0030-4669-8840-7b39f2896bb2",
+      "id": "40366b05-901b-4f94-80f5-7d7eca03d334",
       "name": "Planner Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -2690,7 +2690,7 @@
       "notesInFlow": true
     },
     {
-      "id": "665f9a9a-85c2-4871-a31e-95cf41cf69b1",
+      "id": "2dd685b5-fff5-4219-9d90-66ed1be2a7b3",
       "name": "Planner Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -2699,7 +2699,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -2714,11 +2714,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "682b4a4e-3ab8-4fda-ac7c-7ea05ecedd5d",
+      "id": "971212bb-6559-43ca-9501-f20fe6d27777",
       "name": "Planner: Think",
       "type": "@n8n/n8n-nodes-langchain.toolThink",
       "typeVersion": 1.1,
@@ -2731,7 +2731,7 @@
       }
     },
     {
-      "id": "73b93208-7c02-4d3e-af0a-65e8e7484825",
+      "id": "9852bb28-66bc-4a1a-a045-1b1464cbe26f",
       "name": "Planner: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2770,7 +2770,7 @@
       }
     },
     {
-      "id": "2a5e1eee-669a-4d2b-bcf7-15fbc017d5a4",
+      "id": "1ea45859-6b7b-49a4-b10a-184a6974bbf3",
       "name": "Planner: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2813,7 +2813,7 @@
       }
     },
     {
-      "id": "1cf6f761-d522-4bf9-b191-19d659c14105",
+      "id": "0119c761-45dd-48c4-96d6-62ee57a77eed",
       "name": "Planner: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2856,7 +2856,7 @@
       }
     },
     {
-      "id": "669428f7-7bf7-4b42-a6b7-bd0f16fdd598",
+      "id": "3c242504-c90a-4b99-9ffb-6f5160cdedbe",
       "name": "Planner: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2919,7 +2919,7 @@
       }
     },
     {
-      "id": "1c37a0e7-9314-4f82-a106-6a2cc9607bce",
+      "id": "49e71bfa-2318-49cc-b5e6-af83dec4862c",
       "name": "Planner: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2954,7 +2954,7 @@
       }
     },
     {
-      "id": "025b57c7-a9b1-4cb2-a6d5-750adb87a342",
+      "id": "d8a3e5f3-ba68-46c0-a33a-75d863dddea9",
       "name": "Planner: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -2993,7 +2993,7 @@
       }
     },
     {
-      "id": "3241498c-e201-4a2d-b0ec-4e87b49357fb",
+      "id": "2ae50c18-23bc-48f6-b9a5-33301795ead5",
       "name": "Note: 8 · Build Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -3002,14 +3002,14 @@
         380
       ],
       "parameters": {
-        "content": "## 8 · Build Agent\nfull-stack engineer: implements PLAN.md tasks, writes code, builds via agy  ·  model `gemini-3.8-flash`  ·  max 90 steps",
+        "content": "## 8 · Build Agent\nfull-stack engineer: implements PLAN.md tasks, writes code, builds via agy  ·  model `gemini-4-hydrogen-medium`  ·  max 90 steps",
         "width": 1000,
         "height": 760,
         "color": 5
       }
     },
     {
-      "id": "6240e15c-eefa-4e92-a6a9-70380312ad0f",
+      "id": "53caf692-e8de-4ae7-ac80-a64f0d35bc4d",
       "name": "Build Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -3029,7 +3029,7 @@
       "notesInFlow": true
     },
     {
-      "id": "be53cec3-2205-41af-a01f-5a1f5ca1f736",
+      "id": "91bd500a-280f-401c-940f-11f96d932f67",
       "name": "Build Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -3038,7 +3038,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -3053,11 +3053,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "50038974-9ca7-43f6-b263-31e1fcbf8a27",
+      "id": "9c7055ba-e466-415e-b174-6e91154fd649",
       "name": "Build: Antigravity CLI",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3116,7 +3116,7 @@
       }
     },
     {
-      "id": "37302778-67c8-4394-8fb8-03f4359119da",
+      "id": "dd29e32b-f738-477a-b724-4832e162e99d",
       "name": "Build: Shell",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3163,7 +3163,7 @@
       }
     },
     {
-      "id": "e1aaa9a4-6f4c-4930-8f9e-7959c805d06f",
+      "id": "84e97ed0-ca74-4f83-b06c-b8dadf7cb0d7",
       "name": "Build: Job Status",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3202,7 +3202,7 @@
       }
     },
     {
-      "id": "23645b84-3619-45dc-b9fd-b8c5f52510c1",
+      "id": "11108ec0-23a8-4de0-9e08-5101f22242df",
       "name": "Build: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3245,7 +3245,7 @@
       }
     },
     {
-      "id": "38def08f-0d91-4556-9455-3fd27c4f805a",
+      "id": "e8a968ba-aa56-4dc7-abcc-0e3b764cff26",
       "name": "Build: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3288,7 +3288,7 @@
       }
     },
     {
-      "id": "bb0fde0d-84fd-4824-9a27-86760f228a07",
+      "id": "955ce91e-2a7b-4a17-b899-a1fbc2d27565",
       "name": "Build: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3327,7 +3327,7 @@
       }
     },
     {
-      "id": "2aa13f3a-5f27-4565-906b-b123201e30e4",
+      "id": "d65b06a1-e19a-47c5-8494-d6d4289f1d1f",
       "name": "Build: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3390,7 +3390,7 @@
       }
     },
     {
-      "id": "f02ebe49-cf6d-4337-8569-ec61dd03adb6",
+      "id": "263a189e-802c-4689-862d-43b4e191ee3f",
       "name": "Build: Browser",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3425,7 +3425,7 @@
       }
     },
     {
-      "id": "a5dbeb58-9b06-4bf4-9c8e-5dd92845c704",
+      "id": "d5b3ac90-247f-421d-a0b7-1a781268e7c1",
       "name": "Build: Web Search",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3460,7 +3460,7 @@
       }
     },
     {
-      "id": "24b2b8de-dc51-48ca-a90d-8a0449d2fe2f",
+      "id": "24ee66a8-5fbc-4688-ac26-efc7d3233e81",
       "name": "Build: Fetch Page",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3495,7 +3495,7 @@
       }
     },
     {
-      "id": "7c7960c4-058c-4e71-a64b-0d975c312dee",
+      "id": "adbc28b3-7de4-4096-a167-d857f25d793e",
       "name": "Build: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3530,7 +3530,7 @@
       }
     },
     {
-      "id": "0ebb462e-08f2-43fa-a8ba-5f1fd8b2dc0f",
+      "id": "e86824e4-164c-4286-b202-39ae978d5f43",
       "name": "Build: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3569,7 +3569,7 @@
       }
     },
     {
-      "id": "a38d9396-d689-4787-80b5-fad198a8f4c4",
+      "id": "74831147-8834-49c2-b85b-f34dcffb3287",
       "name": "Note: 9 · QA Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -3578,14 +3578,14 @@
         380
       ],
       "parameters": {
-        "content": "## 9 · QA Agent\nQA engineer: browser testing, acceptance criteria verification and bug reporting  ·  model `gemini-3.8-flash`  ·  max 70 steps",
+        "content": "## 9 · QA Agent\nQA engineer: browser testing, acceptance criteria verification and bug reporting  ·  model `gemini-4-hydrogen-medium`  ·  max 70 steps",
         "width": 1000,
         "height": 760,
         "color": 3
       }
     },
     {
-      "id": "60104b13-81c5-41dd-b1fe-dcbcbe7f6dcc",
+      "id": "0ba98267-89b8-47f8-9e60-6bd4e61aef20",
       "name": "QA Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -3605,7 +3605,7 @@
       "notesInFlow": true
     },
     {
-      "id": "016baffe-82bb-4c50-9020-5303146262f0",
+      "id": "1fd11f11-34e3-4090-b683-d86cbcce26b6",
       "name": "QA Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -3614,7 +3614,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -3629,11 +3629,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "f5592405-65e0-4039-94b4-00326a82149c",
+      "id": "5fdb1700-8181-40a5-b08e-e447b5459e22",
       "name": "QA: Browser",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3668,7 +3668,7 @@
       }
     },
     {
-      "id": "5d1a4d6b-25a5-4fde-84df-985acd277fff",
+      "id": "fe74357c-70d2-4f29-8f5a-635c68040363",
       "name": "QA: Shell",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3715,7 +3715,7 @@
       }
     },
     {
-      "id": "701667bd-b88b-45fa-8c54-8c0b3fb59910",
+      "id": "04375afb-0896-4d00-a7fa-4ca8f3b81e4f",
       "name": "QA: Job Status",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3754,7 +3754,7 @@
       }
     },
     {
-      "id": "a446fb84-8ffb-411f-8a0b-dbf73269d826",
+      "id": "94c36d89-5376-42b7-bc71-d904ecb8b308",
       "name": "QA: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3797,7 +3797,7 @@
       }
     },
     {
-      "id": "7c5fa2ec-5bc2-4e80-8e06-00d2af951220",
+      "id": "a6ef1707-a1e6-427d-ba6c-6feea1cc8176",
       "name": "QA: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3840,7 +3840,7 @@
       }
     },
     {
-      "id": "6061746f-5dbb-437c-ad05-42de2b6ad364",
+      "id": "550b7e8f-7d25-4cd8-872c-a9ede2135871",
       "name": "QA: Antigravity CLI",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3899,7 +3899,7 @@
       }
     },
     {
-      "id": "70aee1b7-1126-44c5-ad4a-b817507af948",
+      "id": "36e9da44-8c4a-4c54-9329-d679a76b48e7",
       "name": "QA: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3962,7 +3962,7 @@
       }
     },
     {
-      "id": "efc5aed9-874a-4816-bea6-12da8f100880",
+      "id": "cfd6f66e-49c4-4d18-a43c-04466beb076a",
       "name": "QA: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -3997,7 +3997,7 @@
       }
     },
     {
-      "id": "a3155452-1245-45ed-8439-0b8bb64e1789",
+      "id": "30cf1710-ea42-47fa-9f21-8cd8d297fae9",
       "name": "QA: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4036,7 +4036,7 @@
       }
     },
     {
-      "id": "19dd3b13-e98d-44e0-a2be-11c14ad76295",
+      "id": "d283b0a8-f40f-43a1-a875-4f601d98f41e",
       "name": "Note: 10 · DevOps Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -4045,14 +4045,14 @@
         380
       ],
       "parameters": {
-        "content": "## 10 · DevOps Agent\nDevOps & Security: Docker, Compose, systemd, networking, security hardening, root/sudo tasks  ·  model `gemini-3.8-flash`  ·  max 60 steps",
+        "content": "## 10 · DevOps Agent\nDevOps & Security: Docker, Compose, systemd, networking, security hardening, root/sudo tasks  ·  model `gemini-4-hydrogen-medium`  ·  max 60 steps",
         "width": 1000,
         "height": 760,
         "color": 3
       }
     },
     {
-      "id": "691db50e-60b3-47c6-b362-cc0d5c2adbe9",
+      "id": "176623a0-1a53-48c3-8143-88f26fb3a0f6",
       "name": "DevOps Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -4072,7 +4072,7 @@
       "notesInFlow": true
     },
     {
-      "id": "d45985e8-cd6e-43fb-99ae-bea47f29d495",
+      "id": "812aa84f-4cbc-4b26-905b-5a9ee1b51436",
       "name": "DevOps Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -4081,7 +4081,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -4096,11 +4096,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "709bbff0-139e-483c-846b-6e66777dbc54",
+      "id": "8d6252d4-9590-462e-99c2-10de6dd5c4f3",
       "name": "DevOps: Shell",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4147,7 +4147,7 @@
       }
     },
     {
-      "id": "66564d1f-5d34-469a-acb9-dba2906a8a99",
+      "id": "5a567bf9-58c1-43a6-b7cc-f36e5489bf7d",
       "name": "DevOps: Job Status",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4186,7 +4186,7 @@
       }
     },
     {
-      "id": "7eed7637-85f1-4e3d-852e-6116dac9430c",
+      "id": "0dbbcfc8-d167-4f95-9351-79d0da27c687",
       "name": "DevOps: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4229,7 +4229,7 @@
       }
     },
     {
-      "id": "cf0edf55-eb57-431b-b274-c27b99d3ac89",
+      "id": "a88538f2-7497-48f3-af83-71d7722fa04b",
       "name": "DevOps: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4272,7 +4272,7 @@
       }
     },
     {
-      "id": "58fd8762-0899-4a14-968a-0961c4909f57",
+      "id": "2a3799da-476f-4e35-9d9f-32c21b8d8513",
       "name": "DevOps: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4311,7 +4311,7 @@
       }
     },
     {
-      "id": "815a94c6-6a68-4717-8df8-81ee307c6bae",
+      "id": "f40df2fb-5873-40a4-bfe0-def6f2339ad3",
       "name": "DevOps: Antigravity CLI",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4370,7 +4370,7 @@
       }
     },
     {
-      "id": "4b9c4649-8897-4c36-a850-501a386d4a97",
+      "id": "676548d2-e656-4437-b69e-ba64251145ca",
       "name": "DevOps: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4433,7 +4433,7 @@
       }
     },
     {
-      "id": "5d8ae89d-e5f3-4d80-8860-6167d0d74d04",
+      "id": "d6fa0a23-966c-40be-8913-576f05f3ae8a",
       "name": "DevOps: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4468,7 +4468,7 @@
       }
     },
     {
-      "id": "7137469f-ff09-44f9-811a-7a5614b8ea8e",
+      "id": "98e5418e-439e-4828-917c-1901b1af0f0c",
       "name": "DevOps: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4507,7 +4507,7 @@
       }
     },
     {
-      "id": "7648aadd-a059-4b76-a5fd-4f31e0d10c74",
+      "id": "b915693e-a077-4a1e-9ff7-450cad31fb47",
       "name": "Note: 11 · Production Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -4516,14 +4516,14 @@
         380
       ],
       "parameters": {
-        "content": "## 11 · Production Agent\nproduction manager: release pipelines, staging verification, health checks and rollbacks  ·  model `gemini-3.8-flash`  ·  max 50 steps",
+        "content": "## 11 · Production Agent\nproduction manager: release pipelines, staging verification, health checks and rollbacks  ·  model `gemini-4-hydrogen-medium`  ·  max 50 steps",
         "width": 1000,
         "height": 760,
         "color": 2
       }
     },
     {
-      "id": "00ebf28d-053d-478f-b47a-469579085332",
+      "id": "5b53b190-0e1a-47b9-a3b2-6be00ee4d522",
       "name": "Production Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -4543,7 +4543,7 @@
       "notesInFlow": true
     },
     {
-      "id": "d55f9439-5e4d-4329-a3c4-ad5c13391f0f",
+      "id": "ecbd1423-0d89-48f1-bb4d-c3b08ed42c9f",
       "name": "Production Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -4552,7 +4552,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -4567,11 +4567,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "6a5c8e11-b833-4a4a-95e1-cb5cf0ba6aea",
+      "id": "e7c6dc5a-2342-4a3b-bc59-d8b071969aca",
       "name": "Production: Shell",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4618,7 +4618,7 @@
       }
     },
     {
-      "id": "6a61a34d-cc27-4cd5-9ee0-dad97dfb9aa5",
+      "id": "7149c54f-5987-466e-b80d-3a5926d3de5e",
       "name": "Production: Job Status",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4657,7 +4657,7 @@
       }
     },
     {
-      "id": "9c1836e4-eff1-4e02-8711-f2ed80911bc8",
+      "id": "6e75f5f3-f54f-43c0-bf73-23ca73606a9c",
       "name": "Production: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4700,7 +4700,7 @@
       }
     },
     {
-      "id": "c1b9a2ff-dfe9-4d25-a4f5-848615ba1e15",
+      "id": "80d90ccd-da82-404f-9802-0dc79d7436a6",
       "name": "Production: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4743,7 +4743,7 @@
       }
     },
     {
-      "id": "0e0b9521-d780-44fe-8fca-a65d142917ce",
+      "id": "8542b8a5-0079-4097-b340-5d1cdfa03b82",
       "name": "Production: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4782,7 +4782,7 @@
       }
     },
     {
-      "id": "05f9cb11-894b-476f-a42f-cbf8e02c4171",
+      "id": "9fa076cc-c51d-44e0-ad4b-1bc978b22624",
       "name": "Production: Resume Project",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4817,7 +4817,7 @@
       }
     },
     {
-      "id": "879aa89f-0ac6-4520-b992-4092dddd719c",
+      "id": "fe548325-0597-4b2d-b74c-9506293ec3d5",
       "name": "Production: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4880,7 +4880,7 @@
       }
     },
     {
-      "id": "259c1431-763b-4070-aaa9-39490a01b43d",
+      "id": "0d9a8634-5ff0-4e2f-9873-f65c3aa85995",
       "name": "Production: Antigravity CLI",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4939,7 +4939,7 @@
       }
     },
     {
-      "id": "72335f3c-932c-44ce-ae45-5372148c92df",
+      "id": "3edf5cc1-c8e5-4ccb-a77f-49b921816a84",
       "name": "Production: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -4974,7 +4974,7 @@
       }
     },
     {
-      "id": "8cbb8c00-a450-47b1-82bc-0a8ad459a638",
+      "id": "56452aad-3911-4067-9244-40241cbfd6ce",
       "name": "Production: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5013,7 +5013,7 @@
       }
     },
     {
-      "id": "bf73e1d6-9127-4481-be6c-27cc8eae5135",
+      "id": "64ed9d4b-4c8a-4053-85ec-4b8133369503",
       "name": "Note: 12 · SEO Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -5022,14 +5022,14 @@
         380
       ],
       "parameters": {
-        "content": "## 12 · SEO Agent\nSEO specialist: search intent, technical SEO audits, meta tags, sitemaps and schema  ·  model `gemini-3.8-flash`  ·  max 45 steps",
+        "content": "## 12 · SEO Agent\nSEO specialist: search intent, technical SEO audits, meta tags, sitemaps and schema  ·  model `gemini-4-hydrogen-medium`  ·  max 45 steps",
         "width": 1000,
         "height": 760,
         "color": 4
       }
     },
     {
-      "id": "b61f7c7d-0fda-4e7d-b986-375adf9ec2d3",
+      "id": "359a36c4-2cbc-47b1-bb4a-e8f695b66f40",
       "name": "SEO Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -5049,7 +5049,7 @@
       "notesInFlow": true
     },
     {
-      "id": "1a04010b-9768-46b9-9f52-5bd0b9eae361",
+      "id": "251407e5-b72e-4206-9587-fe28a1f5be72",
       "name": "SEO Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -5058,7 +5058,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -5073,11 +5073,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "7715930c-c2ae-4cb1-a9a8-745efb675b08",
+      "id": "8d5500b9-220a-4885-9139-66f45e532d38",
       "name": "SEO: Think",
       "type": "@n8n/n8n-nodes-langchain.toolThink",
       "typeVersion": 1.1,
@@ -5090,7 +5090,7 @@
       }
     },
     {
-      "id": "0a5c3eeb-2a36-4f55-a396-1025dbfb7e9c",
+      "id": "fee3ae0b-014d-4cc2-a172-1f5552101460",
       "name": "SEO: Web Search",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5125,7 +5125,7 @@
       }
     },
     {
-      "id": "5e5f5ec6-a56a-41de-b788-0fd4f5870562",
+      "id": "751332d4-9c56-441e-a3d2-73cf09e9ef08",
       "name": "SEO: Fetch Page",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5160,7 +5160,7 @@
       }
     },
     {
-      "id": "86b1dc74-e3e5-449d-b33a-9e5c60a9746e",
+      "id": "868f48b8-e2b0-4ced-a181-45326d43a4d1",
       "name": "SEO: Browser",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5195,7 +5195,7 @@
       }
     },
     {
-      "id": "a9263700-1147-47b4-84df-5d08feb34d89",
+      "id": "cdb036a3-ce5b-4872-a2b5-f8a84b08bec0",
       "name": "SEO: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5238,7 +5238,7 @@
       }
     },
     {
-      "id": "e02c0c76-1370-475c-b50f-8d6bb4bbd1a9",
+      "id": "4359c612-fc97-4fc4-bf9c-7bf8768034c9",
       "name": "SEO: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5281,7 +5281,7 @@
       }
     },
     {
-      "id": "dcd9ff91-65cd-42ba-b589-e6c9995ed057",
+      "id": "64f1a23a-e0a5-468c-8248-1982e28a3cbd",
       "name": "SEO: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5320,7 +5320,7 @@
       }
     },
     {
-      "id": "9e93e208-8ddc-4474-ad84-815a6276d280",
+      "id": "86416c61-dc51-42bd-88f6-ddb64de0d6bf",
       "name": "SEO: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5383,7 +5383,7 @@
       }
     },
     {
-      "id": "5d53a22e-127b-4e3d-9f8c-0387f26a70b4",
+      "id": "e7f4e456-c5a9-4e55-8087-f58c0197db5a",
       "name": "SEO: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5418,7 +5418,7 @@
       }
     },
     {
-      "id": "b9967eaa-c6ef-451a-a1c7-377b6607dc83",
+      "id": "c03c9a1a-681c-43fa-8ac7-7ac3a676616a",
       "name": "SEO: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5457,7 +5457,7 @@
       }
     },
     {
-      "id": "be7e5b1f-0422-4849-8f4f-f5368aaf7378",
+      "id": "9bf52234-7b05-4729-ae10-3a8461bf9401",
       "name": "Note: 13 · Marketing Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -5466,14 +5466,14 @@
         380
       ],
       "parameters": {
-        "content": "## 13 · Marketing Agent\nmarketing manager: go-to-market strategy, product positioning, launch campaigns and growth  ·  model `gemini-3.8-flash`  ·  max 45 steps",
+        "content": "## 13 · Marketing Agent\nmarketing manager: go-to-market strategy, product positioning, launch campaigns and growth  ·  model `gemini-4-hydrogen-medium`  ·  max 45 steps",
         "width": 1000,
         "height": 760,
         "color": 1
       }
     },
     {
-      "id": "80647402-a25b-43fb-a650-8e6ed7aad660",
+      "id": "7ea334b4-7a1a-4582-bcdf-e90527b82469",
       "name": "Marketing Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -5493,7 +5493,7 @@
       "notesInFlow": true
     },
     {
-      "id": "8c7ad6fd-c467-4a3b-887f-10b5bb8e75be",
+      "id": "186957b5-b4c6-4b09-87c3-5483ec3def99",
       "name": "Marketing Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -5502,7 +5502,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -5517,11 +5517,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "65ee9c8a-0115-4028-8138-a373ec6057ba",
+      "id": "9a38e220-02b7-49e9-973d-6d3b9b7859ca",
       "name": "Marketing: Think",
       "type": "@n8n/n8n-nodes-langchain.toolThink",
       "typeVersion": 1.1,
@@ -5534,7 +5534,7 @@
       }
     },
     {
-      "id": "c498eb11-b20f-4fe9-b8a6-16dc62501891",
+      "id": "3728d258-385e-4f8f-9a53-f36231ab1480",
       "name": "Marketing: Web Search",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5569,7 +5569,7 @@
       }
     },
     {
-      "id": "df4de283-f35f-4d62-b290-1eb0816d7344",
+      "id": "423a265e-d552-48a2-8754-dfd59e232c13",
       "name": "Marketing: Fetch Page",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5604,7 +5604,7 @@
       }
     },
     {
-      "id": "d84eefd9-63f4-45f8-a2e2-124c3c6a76f6",
+      "id": "e5a73c56-b5df-42cc-b0e0-701de6daef05",
       "name": "Marketing: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5647,7 +5647,7 @@
       }
     },
     {
-      "id": "234e40da-f8f7-4053-8c9b-fbd981c06390",
+      "id": "9703066f-52b5-40c0-9140-6fef2cdef859",
       "name": "Marketing: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5690,7 +5690,7 @@
       }
     },
     {
-      "id": "ced995c4-70fb-4bfc-ad30-76465cdcc9e7",
+      "id": "855cfea8-46d8-4a91-8a30-89256da2dc3b",
       "name": "Marketing: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5729,7 +5729,7 @@
       }
     },
     {
-      "id": "463a5a47-dd82-404a-97ae-b4fdaad232aa",
+      "id": "3512be59-8d10-4410-9496-63cea6f6fea9",
       "name": "Marketing: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5792,7 +5792,7 @@
       }
     },
     {
-      "id": "9bd22858-1ca7-485a-b028-369f34c7a3ba",
+      "id": "5ba2b31e-203c-46b5-b43e-bdf59e549fd3",
       "name": "Marketing: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5827,7 +5827,7 @@
       }
     },
     {
-      "id": "fca92dcd-a4b7-4d6a-89e2-174ca8cc07a7",
+      "id": "1e84bee5-fd5b-4917-8b4a-fa2c75d49680",
       "name": "Marketing: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5866,7 +5866,7 @@
       }
     },
     {
-      "id": "d3927cce-b854-4501-bb86-fc36854cf33e",
+      "id": "ccde99ff-02d5-4d9e-b384-b3da4ec5da9e",
       "name": "Marketing: Browser",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -5901,7 +5901,7 @@
       }
     },
     {
-      "id": "22d3d000-828f-4a2c-8dd0-02564952b9eb",
+      "id": "09a1b2f9-6d51-49d9-b804-75f8bf5bfd7b",
       "name": "Note: 14 · Content Agent",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -5910,14 +5910,14 @@
         380
       ],
       "parameters": {
-        "content": "## 14 · Content Agent\ncontent specialist: landing page copy, value props, user documentation and release notes  ·  model `gemini-3.8-flash`  ·  max 45 steps",
+        "content": "## 14 · Content Agent\ncontent specialist: landing page copy, value props, user documentation and release notes  ·  model `gemini-4-hydrogen-medium`  ·  max 45 steps",
         "width": 1000,
         "height": 760,
         "color": 1
       }
     },
     {
-      "id": "2f3e00c5-034c-4a19-b3f4-04003a2d23c8",
+      "id": "b142e70b-0bf1-4cde-96f1-53657862b8fd",
       "name": "Content Agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
@@ -5937,7 +5937,7 @@
       "notesInFlow": true
     },
     {
-      "id": "001cce1f-e7d4-4746-87f8-d08eb4f3dbaa",
+      "id": "9ec2eed0-5d7d-4dda-89a0-511bfa441ee1",
       "name": "Content Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
@@ -5946,7 +5946,7 @@
         760
       ],
       "parameters": {
-        "model": "agy/gemini-3.8-flash",
+        "model": "agy/gemini-4-hydrogen-medium",
         "options": {
           "baseURL": "http://127.0.0.1:8765/v1",
           "temperature": 0.3,
@@ -5961,11 +5961,11 @@
           "name": "Antigravity Bridge"
         }
       },
-      "notes": "Antigravity CLI: gemini-3.8-flash",
+      "notes": "Antigravity CLI: gemini-4-hydrogen-medium",
       "notesInFlow": true
     },
     {
-      "id": "57a8b200-d8b4-4737-bbff-73fe902b19c2",
+      "id": "259bdc30-211e-4283-9c0e-7e815cbecae5",
       "name": "Content: Think",
       "type": "@n8n/n8n-nodes-langchain.toolThink",
       "typeVersion": 1.1,
@@ -5978,7 +5978,7 @@
       }
     },
     {
-      "id": "a1e89d70-79b2-4d45-a130-b5e8060a767c",
+      "id": "b24e09a3-7e20-4fcb-be9d-52584a2c5ad8",
       "name": "Content: Web Search",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -6013,7 +6013,7 @@
       }
     },
     {
-      "id": "9d030215-4d88-4464-b546-c1077ec6b76f",
+      "id": "10b7b01d-5121-49ed-8cfc-1ad58a38740d",
       "name": "Content: Fetch Page",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -6048,7 +6048,7 @@
       }
     },
     {
-      "id": "97d46540-79b4-4f95-97f7-e616bef419c9",
+      "id": "2c337280-f0a9-4f6d-bb25-6d010fa5a155",
       "name": "Content: Read File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -6091,7 +6091,7 @@
       }
     },
     {
-      "id": "8ed5c879-589c-49f2-a0b0-7a781996f361",
+      "id": "5c95017d-ba4e-416a-aa71-93869512d00f",
       "name": "Content: Write File",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -6134,7 +6134,7 @@
       }
     },
     {
-      "id": "367b5de0-2367-4ac4-9fa1-261c53cf607f",
+      "id": "632d7508-9bda-486a-a8b0-6a7001d098ce",
       "name": "Content: List Directory",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -6173,7 +6173,7 @@
       }
     },
     {
-      "id": "cca3b373-649f-40a2-af17-519853298a12",
+      "id": "d2d22989-8774-4447-9e72-299bdfde8a57",
       "name": "Content: Save Checkpoint",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -6236,7 +6236,7 @@
       }
     },
     {
-      "id": "a2a5ed6f-4b88-49c7-8772-e564c82a4a6e",
+      "id": "f809f5e9-e611-4c1f-8fee-964887007a99",
       "name": "Content: List Skills",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
@@ -6271,7 +6271,7 @@
       }
     },
     {
-      "id": "b7c5005c-5f6f-43ea-9c26-37bd69964f0a",
+      "id": "3207e1f8-6cf5-4cca-8519-b8f00b90be24",
       "name": "Content: Read Skill",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,

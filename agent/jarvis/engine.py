@@ -217,7 +217,8 @@ class OllamaProvider:
 class AgyCLIProvider:
     """Antigravity CLI runner adapter."""
     def is_available(self):
-        return bool(shutil.which("agy") and pc_bridge.network_enabled())
+        agy_bin = shutil.which("agy") or str(Path.home() / ".local" / "bin" / "agy")
+        return bool(Path(agy_bin).is_file() and pc_bridge.network_enabled())
 
     def stream(self, engine, agent, prompt):
         return engine._stream_agy(agent, prompt)
@@ -236,11 +237,11 @@ class ModelRouter:
     def get_tier_model(self, agent_name):
         settings = runtime_settings.get()
         if agent_name in (ORCHESTRATOR, "Architect Agent", "QA Agent"):
-            return settings.get("tier_reasoning", "gemini-3.8-flash")
+            return settings.get("tier_reasoning", "gemini-4-hydrogen-medium")
         elif agent_name in ("Build Agent", "Design Agent", "Content Agent", "SEO Agent", "Marketing Agent"):
-            return settings.get("tier_fast", "gemini-3-flash")
+            return settings.get("tier_fast", "gemini-4-hydrogen-medium")
         else:
-            return settings.get("tier_fast", "gemini-3-flash")
+            return settings.get("tier_fast", "gemini-4-hydrogen-medium")
 
     def get_chain(self, agent):
         cfg = runtime_settings.get()
@@ -778,13 +779,22 @@ class Engine:
             return self._read_agy_stream(agent, prompt)
 
     def _read_agy_stream(self, agent, prompt):
+        """Stream an Antigravity CLI turn inside Bubblewrap and collect text/error events.
+
+        @param agent: :class:`AgentSpec` instance defining agent name and model.
+        @param prompt: Full prompt string passed via ``agy -p``.
+        @returns: Tuple ``(full_text, [])`` on success.
+        @throws Stopped: If execution is cancelled via ``self.stop``.
+        @throws TimeoutError: If ``agy`` fails to exit after emitting its result.
+        @throws RuntimeError: On non-zero exit status, stream error events, or empty output.
+        """
         cmd = ["agy", "-p", prompt, "--output-format", "stream-json", "--sandbox"]
         if agent.model.startswith("agy/") and agent.model != "agy/auto":
             cmd += ["--model", agent.model.removeprefix("agy/")]
         project_root = getattr(self, "project_root", None)
         telemetry.log_agy_invocation(agent, prompt, cmd, cwd=project_root)
         tl = getattr(self, "_tl", None)
-        content, reasoning, calls = [], [], []
+        content, reasoning, calls, stream_errors = [], [], [], []
         proc = pc_bridge.spawn(cmd, project_root, agy=True, stderr=subprocess.STDOUT,
                                readonly_project=self.readonly_subprocesses())
         finished = threading.Event()
@@ -817,6 +827,11 @@ class Engine:
                         ev_name = event.get("event") or event.get("type") or event.get("step_type") or ""
                         if ev_name == "init":
                             self.emit({"type": "agent_start", "agent": agent.name, "task": prompt[:300]})
+                        elif ev_name == "error" or event.get("error"):
+                            err = event.get("error") or event.get("message") or line
+                            if isinstance(err, dict):
+                                err = err.get("message") or json.dumps(err, ensure_ascii=False)
+                            stream_errors.append(str(err))
                         elif ev_name in ("step_update", "update"):
                             su = event.get("step_update") or event
                             stype = su.get("step_type") or ""
@@ -841,11 +856,14 @@ class Engine:
                                     self.emit({"type": "tool_end", "agent": agent.name, "tool": tname or "tool", "kind": "agy", "ok": True, "preview": str(out)[:400]})
                         elif ev_name == "result":
                             res_obj = event.get("result") or {}
-                            res_text = res_obj.get("response") or event.get("output") or ""
+                            if isinstance(res_obj, dict) and (res_obj.get("is_error") or res_obj.get("error") or event.get("is_error")):
+                                err = res_obj.get("error") or res_obj.get("response") or event.get("output") or line
+                                stream_errors.append(str(err))
+                            res_text = (res_obj.get("response") if isinstance(res_obj, dict) else "") or event.get("output") or ""
                             if res_text and not "".join(content).strip():
                                 content.append(res_text)
                                 self.emit({"type": "token", "agent": agent.name, "text": res_text})
-                            if res_obj.get("usage") and tl is not None:
+                            if isinstance(res_obj, dict) and res_obj.get("usage") and tl is not None:
                                 tl.usage = res_obj["usage"]
                             break
                         continue
@@ -868,8 +886,12 @@ class Engine:
         if self.stop.is_set():
             raise Stopped()
         full_text = "".join(content).strip()
+        err_detail = "; ".join(stream_errors).strip()
         if proc.returncode != 0:
-            raise RuntimeError(f"Antigravity exited with status {proc.returncode}: {full_text[-600:]}")
+            detail = full_text[-600:] or err_detail[-600:]
+            raise RuntimeError(f"Antigravity exited with status {proc.returncode}: {detail}")
+        if err_detail and not full_text:
+            raise RuntimeError(f"Antigravity CLI error: {err_detail[-600:]}")
         if not full_text:
             raise RuntimeError("Antigravity returned an empty response")
         return full_text, []
@@ -937,6 +959,16 @@ class Engine:
         return bool(getattr(self, "_active_box_id", None) or lane)
 
     def _agy_text(self, prompt, label, timeout, *, readonly_files=()):
+        """Execute a synchronous one-shot ``agy -p`` invocation inside Bubblewrap.
+
+        @param prompt: Prompt string to send to ``agy``.
+        @param label: Telemetry label identifying the caller (e.g. ``"search"``, ``"vision"``).
+        @param timeout: Maximum execution time in seconds.
+        @param readonly_files: Extra files to bind read-only inside the sandbox.
+        @returns: Trimmed stdout text returned by ``agy``.
+        @throws Stopped: If cancelled via ``self.stop``.
+        @throws RuntimeError: On non-zero exit status, error dict, or empty stdout.
+        """
         cwd = getattr(self, "project_root", None)
         cmd = ["agy", "-p", prompt, "--output-format", "text", "--sandbox"]
         telemetry.log_agy_invocation(label, prompt, cmd, cwd=cwd)
@@ -955,8 +987,12 @@ class Engine:
         if cancel and cancel.is_set():
             raise Stopped()
         if result.get("exit_code") != 0:
-            raise RuntimeError(result.get("error") or result.get("stderr") or "Antigravity CLI failed")
-        return result.get("stdout", "").strip()
+            err_msg = result.get("error") or result.get("stderr") or result.get("stdout") or "Antigravity CLI failed"
+            raise RuntimeError(str(err_msg).strip()[-600:])
+        text = (result.get("stdout") or "").strip()
+        if not text:
+            raise RuntimeError("Antigravity returned an empty response")
+        return text
 
     def quick(self, prompt, system="Be concise.", max_tokens=700, label="Antigravity helper"):
         return self._agy_text(f"{system}\n\n{prompt}", label, 90)

@@ -17,10 +17,10 @@ DEFAULTS = {
     "openai_base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
     "ollama_base_url": "http://127.0.0.1:11434",
     # Role-Based Model Tiers
-    "tier_reasoning": "gemini-3.8-flash",             # Orchestrator, Architect, QA
-    "tier_fast": "gemini-3-flash",                    # Build, Design, Content, SEO, Marketing
-    "tier_compact": "gemini-3-flash",                 # diet.py, brain.py memory extraction
-    "small_model": "agy/gemini-3.8-flash",            # Antigravity CLI model
+    "tier_reasoning": "gemini-4-hydrogen-medium",      # Orchestrator, Architect, QA
+    "tier_fast": "gemini-4-hydrogen-medium",           # Build, Design, Content, SEO, Marketing
+    "tier_compact": "gemini-4-hydrogen-medium",        # diet.py, brain.py memory extraction
+    "small_model": "agy/gemini-4-hydrogen-medium",     # Antigravity CLI model
     # Security & Execution Boundaries
     "isolated_agent_box": False,                      # run agent edits in isolated box
     "branch_per_change": False,                       # commit changes to own branch & merge upon user approval

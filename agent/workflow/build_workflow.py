@@ -21,7 +21,7 @@ BRIDGE_CRED = {"httpHeaderAuth": {"id": "pcBridgeAuth0001", "name": "PC Bridge T
 AGY_CRED = {"openAiApi": {"id": "pcBridgeAgy0001", "name": "Antigravity Bridge"}}
 
 # Antigravity CLI models (zero external APIs)
-SUPER = "agy/gemini-3.8-flash"
+SUPER = "agy/gemini-4-hydrogen-medium"
 STRONG = FAST = REASON = SUPER
 
 # Note colours

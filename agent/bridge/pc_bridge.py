@@ -96,7 +96,7 @@ def clip(text, limit=MAX_OUT):
 def _linked_roots():
     """Folders outside the workspace that the user added as projects (Projects > +)."""
     try:
-        return [Path(p) for p in json.loads((WORKSPACE / LINKS_FILE).read_text())]
+        return [Path(p).resolve() for p in json.loads((WORKSPACE.resolve() / LINKS_FILE).read_text())]
     except (OSError, ValueError):
         return []
 
@@ -104,24 +104,32 @@ def _linked_roots():
 def _hidden_projects():
     """Workspace folders the user removed from the Projects list. Their files stay on disk."""
     try:
-        return set(json.loads((WORKSPACE / HIDDEN_FILE).read_text()))
+        return set(json.loads((WORKSPACE.resolve() / HIDDEN_FILE).read_text()))
     except (OSError, ValueError):
         return set()
 
 
 def _write_workspace_json(name, value):
-    tmp = WORKSPACE / (name + ".tmp")
+    ws = WORKSPACE.resolve()
+    tmp = ws / (name + ".tmp")
     tmp.write_text(json.dumps(value, indent=2))
-    tmp.replace(WORKSPACE / name)
+    tmp.replace(ws / name)
 
 
 def resolve(path, base=None):
-    """Resolve a path and refuse anything outside the workspace and linked project folders (symlinks included)."""
+    """Resolve a path and refuse anything outside the workspace and linked project folders (symlinks included).
+
+    @param path: Relative or absolute filesystem path to validate.
+    @param base: Optional base directory for relative paths (defaults to ``WORKSPACE``).
+    @returns: Canonicalized ``Path`` inside ``WORKSPACE`` or a linked project root.
+    @throws PermissionError: If the resolved target lies outside permitted roots.
+    """
+    ws = WORKSPACE.resolve()
     p = Path(os.path.expanduser(str(path or ".")))
     if not p.is_absolute():
-        p = (base or WORKSPACE) / p
+        p = (Path(base).resolve() if base else ws) / p
     p = p.resolve()
-    if p != WORKSPACE and WORKSPACE not in p.parents and not any(p == r or r in p.parents for r in _linked_roots()):
+    if p != ws and ws not in p.parents and not any(p == r or r in p.parents for r in _linked_roots()):
         raise PermissionError(f"{p} is outside the workspace {WORKSPACE}")
     return p
 
@@ -134,11 +142,19 @@ PROTECTED = list(dict.fromkeys([WORKSPACE / "_DevPilot", WORKSPACE / ".obsidian"
 
 
 def writable(p):
-    """Refuse writes inside protected folders (prompts, skills, templates, Obsidian config)."""
-    if p in (WORKSPACE / LINKS_FILE, WORKSPACE / HIDDEN_FILE):
+    """Refuse writes inside protected folders (prompts, skills, templates, Obsidian config).
+
+    @param p: Resolved target ``Path`` to validate for write access.
+    @returns: The validated ``Path``.
+    @throws PermissionError: If ``p`` targets workspace metadata or a protected directory.
+    """
+    ws = WORKSPACE.resolve()
+    p_res = Path(p).resolve()
+    if p_res in (ws / LINKS_FILE, ws / HIDDEN_FILE):
         raise PermissionError("workspace registration is maintained by the project picker")
     for d in PROTECTED:
-        if p == d or d in p.parents:
+        d_res = Path(d).resolve()
+        if p_res == d_res or d_res in p_res.parents:
             raise PermissionError(f"{p} is read-only for agents (edit it in Obsidian)")
     return p
 
@@ -147,13 +163,127 @@ def network_enabled():
     return bool(os.environ.get("JARVIS_ACCESS_TOKEN") and as_bool(os.environ.get("KRYZEN_ALLOW_SANDBOX_NETWORK")))
 
 
+def _sbpl_escape(value):
+    """Escape a string literal for inclusion inside a macOS Seatbelt (SBPL) rule.
+
+    @param value: Raw string or path to escape.
+    @returns: SBPL-safe string with backslashes and double quotes escaped.
+    """
+    return str(value).replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _ancestor_metadata_rules(home_res, target):
+    """Build SBPL metadata-read rules for intermediate directories between ``home_res`` and ``target``.
+
+    @param home_res: Canonicalized user home ``Path``.
+    @param target: Canonicalized target directory or file ``Path``.
+    @returns: List of SBPL ``file-read-metadata`` rule strings so directory traversal succeeds.
+    """
+    rules = []
+    if home_res in target.parents:
+        cur = target.parent
+        while cur != home_res and home_res in cur.parents:
+            rules.append(f'(allow file-read-metadata (literal "{_sbpl_escape(cur)}"))')
+            cur = cur.parent
+    return rules
+
+
+def _darwin_sandbox_profile(workspace, scope, *, agy=False, readonly_files=(), readonly_project=False):
+    """Construct a macOS Seatbelt (SBPL) sandbox profile matching Bubblewrap isolation boundaries.
+
+    In SBPL, the last matching rule wins, so broad denials are emitted first and narrow
+    allowances (or protected-subpath denials) are layered after them.
+
+    @param workspace: Canonicalized workspace root ``Path``.
+    @param scope: Canonicalized active project ``Path`` (or ``None`` when running at workspace root).
+    @param agy: When True, allow read access to Antigravity CLI config directories.
+    @param readonly_files: Extra host file paths granted read-only access inside the sandbox.
+    @param readonly_project: When True, keep ``scope`` read-only instead of writable.
+    @returns: Complete SBPL profile string for ``sandbox-exec -p``.
+    """
+    home_res = HOME.resolve()
+    protected_resolved = [Path(d).resolve() for d in PROTECTED]
+    rules = ["(version 1)", "(allow default)"]
+
+    # Block outbound/inbound network access unless explicitly authorized.
+    if not network_enabled():
+        rules.append("(deny network*)")
+
+    # Deny all writes by default, then allow /tmp, /dev/null, and the active non-protected project scope.
+    rules.append("(deny file-write*)")
+    for tmp_dir in ("/private/tmp", "/tmp"):
+        rules.append(f'(allow file-write* (subpath "{_sbpl_escape(tmp_dir)}"))')
+    rules.append('(allow file-write* (literal "/dev/null"))')
+    if scope and not readonly_project and not any(scope == p or p in scope.parents for p in protected_resolved):
+        rules.append(f'(allow file-write* (subpath "{_sbpl_escape(scope)}"))')
+    for p in protected_resolved:
+        rules.append(f'(deny file-write* (subpath "{_sbpl_escape(p)}"))')
+
+    # Protect $HOME from arbitrary reads while allowing path traversal and user-space toolchains (uv, mise, agy).
+    rules.append(f'(deny file-read* (subpath "{_sbpl_escape(home_res)}"))')
+    rules.append(f'(allow file-read-metadata (literal "{_sbpl_escape(home_res)}"))')
+    for rel in (".local/bin", ".local/share/mise", ".config/mise", ".local/share/uv"):
+        tool_path = home_res / rel
+        if tool_path.exists():
+            rules.extend(_ancestor_metadata_rules(home_res, tool_path))
+            rules.append(f'(allow file-read* (subpath "{_sbpl_escape(tool_path)}"))')
+
+    # Allow Antigravity CLI config/session directories only when running agy.
+    if agy:
+        agy_home = os.environ.get("KRYZEN_AGY_HOME")
+        if agy_home:
+            agy_path = Path(agy_home).expanduser().resolve()
+            if not agy_path.is_dir() or home_res not in agy_path.parents:
+                raise ValueError("KRYZEN_AGY_HOME must be a dedicated directory under your home")
+            rules.extend(_ancestor_metadata_rules(home_res, agy_path))
+            rules.append(f'(allow file-read* (subpath "{_sbpl_escape(agy_path)}"))')
+        else:
+            for agy_rel in (".gemini", "Library/Application Support/Antigravity"):
+                agy_dir = home_res / agy_rel
+                if agy_dir.exists():
+                    rules.extend(_ancestor_metadata_rules(home_res, agy_dir))
+                    rules.append(f'(allow file-read* (subpath "{_sbpl_escape(agy_dir)}"))')
+
+    # Isolate sibling projects in workspace while exposing the active project scope and readonly_files.
+    rules.append(f'(deny file-read* (subpath "{_sbpl_escape(workspace)}"))')
+    rules.extend(_ancestor_metadata_rules(home_res, workspace))
+    rules.append(f'(allow file-read-metadata (literal "{_sbpl_escape(workspace)}"))')
+    if scope:
+        rules.extend(_ancestor_metadata_rules(home_res, scope))
+        rules.append(f'(allow file-read* (subpath "{_sbpl_escape(scope)}"))')
+    for file_path in readonly_files:
+        f_res = Path(file_path).resolve()
+        rules.extend(_ancestor_metadata_rules(home_res, f_res))
+        rules.append(f'(allow file-read* (literal "{_sbpl_escape(f_res)}"))')
+
+    return "\n".join(rules)
+
+
 def sandboxed(command, cwd, *, agy=False, readonly_files=(), readonly_project=False):
-    """Run with one writable project and without host service sockets or credentials."""
+    """Run with one writable project and without host service sockets or credentials.
+
+    Uses Bubblewrap (``bwrap``) on Linux and Seatbelt (``sandbox-exec``) on macOS.
+
+    @param command: Command argv list or shell command string.
+    @param cwd: Working directory inside the workspace or a linked project root.
+    @param agy: When True, mount/expose Antigravity CLI state read-only.
+    @param readonly_files: Extra file paths to expose read-only inside the sandbox.
+    @param readonly_project: When True, mount/allow the active project read-only.
+    @returns: Wrapped argv list ready for ``subprocess.Popen``.
+    """
     cwd = resolve(cwd)
     workspace = WORKSPACE.resolve()
     scope = next((root for root in _linked_roots() if cwd == root or root in cwd.parents), None)
     if scope is None and workspace in cwd.parents:
         scope = workspace / cwd.relative_to(workspace).parts[0]
+    args = ["sh", "-c", command] if isinstance(command, str) else list(command)
+
+    if sys.platform == "darwin":
+        profile = _darwin_sandbox_profile(
+            workspace, scope, agy=agy, readonly_files=readonly_files, readonly_project=readonly_project
+        )
+        return ["sandbox-exec", "-p", profile, *args]
+
     argv = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
             "--tmpfs", "/tmp", "--tmpfs", "/run", "--tmpfs", str(HOME)]
     for name in (".local/share/mise", ".local/bin", ".config/mise"):
@@ -177,7 +307,6 @@ def sandboxed(command, cwd, *, agy=False, readonly_files=(), readonly_project=Fa
             argv += ["--ro-bind", str(path), str(path)]
     for file in readonly_files:
         argv += ["--ro-bind", str(file), str(file)]
-    args = ["sh", "-c", command] if isinstance(command, str) else command
     return [*argv, "--chdir", str(cwd), "--unshare-pid", "--unshare-ipc", "--unshare-uts",
             "--cap-drop", "ALL", "--die-with-parent", "--new-session", "--", *args]
 
@@ -188,10 +317,27 @@ RUN_READ_ONLY = ContextVar("run_read_only", default=False)
 
 
 def clean_env():
+    """Build a sanitized subprocess environment stripped of host API keys and tokens.
+
+    Ensures ``~/.local/bin`` is on ``PATH`` for user-space tools like ``agy`` and
+    pins ``TMPDIR=/tmp`` on macOS so sandboxed commands write temp files within Seatbelt rules.
+
+    @returns: Sanitized environment dictionary.
+    """
     keep = ("PATH", "LANG", "LC_ALL", "USER", "LOGNAME", "SHELL")
     env = {k: v for k, v in os.environ.items() if k in keep}
+    local_bin = str(HOME / ".local" / "bin")
+    path_parts = [p for p in env.get("PATH", "/usr/bin:/bin").split(os.pathsep) if p]
+    if (HOME / ".local" / "bin").is_dir() and local_bin not in path_parts:
+        path_parts.insert(0, local_bin)
+    env["PATH"] = os.pathsep.join(path_parts)
     env.update(HOME=str(HOME), NO_COLOR="1", TERM="dumb",
                XDG_CACHE_HOME="/tmp/kryzen-cache", npm_config_cache="/tmp/kryzen-cache/npm")
+    if sys.platform == "darwin":
+        env["TMPDIR"] = "/tmp"
+        # Prevent git from failing with EPERM when Seatbelt blocks reads to ~/.gitconfig.
+        env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
     return env
 
 
@@ -204,11 +350,36 @@ def terminate(proc):
 
 def spawn(command, cwd, *, agy=False, readonly_files=(), readonly_project=False,
           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE):
+    """Spawn a sandboxed child process inside its own process group.
+
+    @param command: Command argv list or shell command string.
+    @param cwd: Working directory inside the workspace or linked roots.
+    @param agy: When True, expose Antigravity CLI config read-only.
+    @param readonly_files: Extra file paths to expose read-only.
+    @param readonly_project: When True, force project directory read-only.
+    @param stdin: Standard input stream specification.
+    @param stdout: Standard output stream specification.
+    @param stderr: Standard error stream specification.
+    @returns: Running ``subprocess.Popen`` handle.
+    """
     cwd = resolve(cwd)
-    return subprocess.Popen(sandboxed(command, cwd, agy=agy, readonly_files=readonly_files,
-                                      readonly_project=readonly_project or RUN_READ_ONLY.get()), stdout=stdout,
-                            stderr=stderr, text=True, encoding="utf-8", errors="replace",
-                            stdin=stdin, env=clean_env(), start_new_session=True)
+    popen_kwargs = dict(
+        stdout=stdout,
+        stderr=stderr,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        stdin=stdin,
+        env=clean_env(),
+        start_new_session=True,
+    )
+    if sys.platform == "darwin":
+        popen_kwargs["cwd"] = str(cwd)
+    return subprocess.Popen(
+        sandboxed(command, cwd, agy=agy, readonly_files=readonly_files,
+                  readonly_project=readonly_project or RUN_READ_ONLY.get()),
+        **popen_kwargs,
+    )
 
 
 def as_bool(v, default=False):
@@ -217,12 +388,32 @@ def as_bool(v, default=False):
     return str(v).lower() in ("1", "true", "yes", "on")
 
 
-def run(argv, cwd, timeout, background, shell=False, *, readonly_files=()):
+def run(argv, cwd, timeout, background, shell=False, *, readonly_files=(), meta=None):
+    """Execute a sandboxed command synchronously or as a tracked background job.
+
+    @param argv: Command argv list (or shell command string when ``shell=True``).
+    @param cwd: Working directory path inside the workspace or linked roots.
+    @param timeout: Maximum execution time in seconds for foreground runs.
+    @param background: When True, spawn asynchronously and return a job handle.
+    @param shell: When True, treat ``argv`` as a shell command rather than argv list.
+    @param readonly_files: Extra file paths to bind read-only inside Bubblewrap.
+    @param meta: Optional metadata dict (e.g. ``{"bot_id": ..., "agent": ...}``) to attach to background jobs.
+    @returns: Dict containing job handle (``job_id``, ``status``, ``cwd``) when backgrounded,
+        process result (``exit_code``, ``stdout``, ``stderr``, ``cwd``) when synchronous,
+        or an ``error``/``cancelled`` dict on cancellation or timeout.
+    @throws PermissionError: If ``cwd`` resolves outside the workspace.
+    """
     cwd = resolve(cwd)
     cancel = RUN_CANCEL.get()
     if cancel and cancel.is_set():
         return {"error": "cancelled", "cancelled": True}
     is_agy = not shell and Path(argv[0]).name == "agy"
+    meta_dict = meta if isinstance(meta, dict) else {}
+    job_meta = {}
+    for key in ("bot_id", "agent"):
+        val = meta_dict.get(key)
+        if isinstance(val, str) and val.strip():
+            job_meta[key] = val.strip()
     if background:
         job_id = uuid.uuid4().hex[:10]
         log = HERE / "jobs" / f"{job_id}.log"
@@ -237,7 +428,7 @@ def run(argv, cwd, timeout, background, shell=False, *, readonly_files=()):
                 return {"error": "cancelled", "cancelled": True}
             command = [argv[0], "(prompt omitted)"] if is_agy else argv
             JOBS[job_id] = {"proc": proc, "log": log, "started": time.time(), "cmd": command,
-                            "cwd": str(cwd), "cancel": cancel}
+                            "cwd": str(cwd), "cancel": cancel, **job_meta}
             _save_job(job_id, JOBS[job_id])
         return {"job_id": job_id, "status": "running", "cwd": str(cwd),
                 "hint": "poll /jobs/get with this id"}
@@ -338,6 +529,15 @@ def h_list(b):
 
 
 def h_agy(b):
+    """Handle ``/agy`` requests by launching the Antigravity CLI inside Bubblewrap.
+
+    @param b: Request payload dict with required ``prompt`` and optional ``cwd``, ``mode``,
+        ``agent``, ``bot_id``, ``model``, ``effort``, ``output_format``, ``continue``,
+        ``new_project``, ``timeout``, and ``background`` fields.
+    @returns: Result dict from :func:`run` (job handle in background mode, or exit/output in sync mode).
+    @throws ValueError: If any string flag is non-string or starts with ``-``.
+    @throws KeyError: If ``prompt`` is missing from ``b``.
+    """
     argv = ["agy", "-p", b["prompt"], "--output-format", b.get("output_format", "text")]
     if b.get("mode"):
         argv += ["--mode", b["mode"]]
@@ -346,18 +546,24 @@ def h_agy(b):
     if b.get("agent"):
         argv += ["--agent", b["agent"]]
     if b.get("model"):
-        argv += ["--model", b["model"]]
+        model_id = str(b["model"]).removeprefix("agy/")
+        if model_id and model_id != "auto":
+            argv += ["--model", model_id]
     if b.get("effort"):
         argv += ["--effort", b["effort"]]
     argv.append("--sandbox")
     argv.append("--dangerously-skip-permissions")
-    for key in ("mode", "agent", "model", "effort", "output_format"):
-        if key in b and (not isinstance(b[key], str) or b[key].startswith("-")):
+    for key in ("mode", "agent", "model", "effort", "output_format", "bot_id"):
+        if key in b and b[key] is not None and (not isinstance(b[key], str) or b[key].startswith("-")):
             raise ValueError(f"invalid Antigravity {key}")
     if as_bool(b.get("continue")):
         argv.append("--continue")
     if as_bool(b.get("new_project")):
         argv.append("--new-project")
+
+    bot_id = b.get("bot_id").strip() if isinstance(b.get("bot_id"), str) else ""
+    agent_name = b.get("agent").strip() if isinstance(b.get("agent"), str) else ""
+    meta = {k: v for k, v in (("bot_id", bot_id), ("agent", agent_name)) if v}
 
     try:
         import telemetry
@@ -365,7 +571,7 @@ def h_agy(b):
     except Exception:
         pass
 
-    return run(argv, b.get("cwd"), int(b.get("timeout") or 1800), as_bool(b.get("background")))
+    return run(argv, b.get("cwd"), int(b.get("timeout") or 1800), as_bool(b.get("background")), meta=meta or None)
 
 
 _browser_sessions = {}
@@ -545,7 +751,7 @@ def h_browser(b):
     obs_ok, obs_bin, _ = check_obscura_available(obscura_path)
     ab_ok, ab_bin, _ = check_agent_browser_available()
 
-    use_obscura = (engine == "obscura") or (engine == "auto" and obs_ok) or (not ab_ok and obs_ok)
+    use_obscura = (engine == "obscura") or (engine == "auto" and (obs_ok or not ab_ok))
 
     # Direct structured action handling
     action = b.get("action")
@@ -716,6 +922,12 @@ def h_fetch(b):
 
 
 def h_job(b):
+    """Return status, metadata, and tailed log output for a background job.
+
+    @param b: Request payload dict containing ``id`` and optional ``tail`` byte count.
+    @returns: Dict with job ``id``, ``status``, ``exit_code``, ``elapsed_s``, ``output``,
+        ``cwd``, and optional ``bot_id`` / ``agent`` metadata; or ``{"error": "unknown job id"}``.
+    """
     with JOBS_LOCK:
         job = JOBS.get(b["id"])
     if not job:
@@ -729,9 +941,14 @@ def h_job(b):
     code = job["proc"].poll()
     if code is not None:
         _save_job(b["id"], job)
-    return {"id": b["id"], "status": "running" if code is None else "finished", "exit_code": code,
-            "elapsed_s": int(time.time() - job["started"]), "output": _log_tail(job["log"], b.get("tail")),
-            "cwd": job.get("cwd", "")}
+    res = {"id": b["id"], "status": "running" if code is None else "finished", "exit_code": code,
+           "elapsed_s": int(time.time() - job["started"]), "output": _log_tail(job["log"], b.get("tail")),
+           "cwd": job.get("cwd", "")}
+    if job.get("bot_id"):
+        res["bot_id"] = job["bot_id"]
+    if job.get("agent"):
+        res["agent"] = job["agent"]
+    return res
 
 
 def _log_tail(path, tail):
@@ -743,9 +960,21 @@ def _log_tail(path, tail):
 
 
 def _save_job(job_id, job):
-    atomic_write(HERE / "jobs" / f"{job_id}.json", json.dumps({
+    """Persist background job state and optional bot/agent metadata to disk.
+
+    @param job_id: 10-character hex job identifier.
+    @param job: In-memory job entry dict from ``JOBS``.
+    @returns: None.
+    """
+    payload = {
         "id": job_id, "cwd": job.get("cwd", ""), "started": job["started"],
-        "cmd": " ".join(map(str, job["cmd"]))[-1000:], "exit_code": job["proc"].poll()}, ensure_ascii=False))
+        "cmd": " ".join(map(str, job["cmd"]))[-1000:], "exit_code": job["proc"].poll(),
+    }
+    if job.get("bot_id"):
+        payload["bot_id"] = job["bot_id"]
+    if job.get("agent"):
+        payload["agent"] = job["agent"]
+    atomic_write(HERE / "jobs" / f"{job_id}.json", json.dumps(payload, ensure_ascii=False))
 
 
 def _archived_jobs():
@@ -896,13 +1125,14 @@ def slug_of(body):
             raise ValueError("invalid project slug")
         writable(resolve(slug))
         return slug
+    ws = WORKSPACE.resolve()
     for key in ("path", "cwd"):
         if body.get(key):
             try:
-                rel = resolve(body[key]).relative_to(WORKSPACE)
+                rel = resolve(body[key]).relative_to(ws)
             except (PermissionError, ValueError):
                 continue
-            if rel.parts and not rel.parts[0].startswith((".", "_")) and (WORKSPACE / rel.parts[0]).is_dir():
+            if rel.parts and not rel.parts[0].startswith((".", "_")) and (ws / rel.parts[0]).is_dir():
                 return rel.parts[0]
     return None
 
@@ -1039,8 +1269,11 @@ def h_project_resume(b):
             all_jobs[k] = {"id": k, "running": code is None, "exit_code": code,
                            "status": "running" if code is None else "finished", "started": v.get("started", 0),
                            "cmd": str(v["cmd"])[-160:], "cwd": v.get("cwd", "")}
-        project_jobs = sorted((j for j in all_jobs.values() if j.get("cwd") and Path(j["cwd"]).is_relative_to(root)),
-                              key=lambda j: j.get("started", 0))
+        root_resolved = root.resolve()
+        project_jobs = sorted(
+            (j for j in all_jobs.values() if j.get("cwd") and Path(j["cwd"]).resolve().is_relative_to(root_resolved)),
+            key=lambda j: j.get("started", 0),
+        )
         # Retain every running job, even if many newer completed jobs exist.
         jobs = [j for j in project_jobs[:-10] if j.get("running")] + project_jobs[-10:]
     recent_entries = []
@@ -1095,12 +1328,22 @@ def _autoresume_attempt(b):
 
 
 def h_jobs_list(_b):
+    """List up to 100 recent live and archived background jobs with bot/agent metadata.
+
+    @param _b: Unused request payload dict.
+    @returns: Dict ``{"jobs": [...]}`` sorted ascending by start timestamp.
+    """
     with JOBS_LOCK:
         jobs = _archived_jobs()
         for k, v in JOBS.items():
-            jobs[k] = {"id": k, "running": v["proc"].poll() is None, "exit_code": v["proc"].poll(), "started": v["started"],
-                          "elapsed_s": int(time.time() - v["started"]), "cmd": " ".join(map(str, v["cmd"]))[-200:],
-                          "cwd": v.get("cwd", "")}
+            entry = {"id": k, "running": v["proc"].poll() is None, "exit_code": v["proc"].poll(), "started": v["started"],
+                     "elapsed_s": int(time.time() - v["started"]), "cmd": " ".join(map(str, v["cmd"]))[-200:],
+                     "cwd": v.get("cwd", "")}
+            if v.get("bot_id"):
+                entry["bot_id"] = v["bot_id"]
+            if v.get("agent"):
+                entry["agent"] = v["agent"]
+            jobs[k] = entry
             if not jobs[k]["running"]:
                 _save_job(k, v)
         return {"jobs": sorted(jobs.values(), key=lambda j: j.get("started", 0))[-100:]}
@@ -1125,7 +1368,89 @@ def h_jobs_stop(b):
     return {"id": b["id"], "stopped": True, "exit_code": job["proc"].poll()}
 
 
+DEFAULT_AGY_MODELS = [
+    {"id": "agy/gemini-4-hydrogen-medium", "raw_id": "gemini-4-hydrogen-medium", "label": "Gemini 4 Hydrogen (Medium)", "object": "model", "owned_by": "antigravity"},
+    {"id": "agy/gemini-4-hydrogen-high", "raw_id": "gemini-4-hydrogen-high", "label": "Gemini 4 Hydrogen (High)", "object": "model", "owned_by": "antigravity"},
+    {"id": "agy/gemini-4-hydrogen-low", "raw_id": "gemini-4-hydrogen-low", "label": "Gemini 4 Hydrogen (Low)", "object": "model", "owned_by": "antigravity"},
+    {"id": "agy/auto", "raw_id": "auto", "label": "Antigravity Auto", "object": "model", "owned_by": "antigravity"},
+]
+_AGY_MODELS_CACHE = {"ts": 0.0, "models": None}
+_AGY_MODELS_LOCK = threading.Lock()
+_ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+_AGY_MODEL_LINE_RE = re.compile(r"^([a-z0-9][a-z0-9._-]{1,80})\s+(.+?)\s*$")
+
+
+def _parse_agy_models_output(raw_text):
+    """Parse ``agy models`` CLI output into OpenAI-compatible model entries.
+
+    @param raw_text: Raw stdout/stderr text captured from ``agy models``.
+    @returns: List of model metadata dicts with ``id`` prefixed by ``agy/``.
+    """
+    models = []
+    seen = set()
+    # Strip ANSI escape sequences and carriage-return spinner frames before line parsing.
+    cleaned = _ANSI_RE.sub("", str(raw_text or ""))
+    for raw_line in cleaned.splitlines():
+        line = raw_line.split("\r")[-1].strip()
+        if not line or "Fetching available models" in line:
+            continue
+        match = _AGY_MODEL_LINE_RE.match(line)
+        if not match:
+            continue
+        raw_id, label = match.group(1), match.group(2).strip()
+        full_id = f"agy/{raw_id}"
+        if full_id in seen:
+            continue
+        seen.add(full_id)
+        models.append({
+            "id": full_id,
+            "raw_id": raw_id,
+            "label": label,
+            "object": "model",
+            "owned_by": "antigravity",
+        })
+    if models and "agy/auto" not in seen:
+        models.append(dict(DEFAULT_AGY_MODELS[-1]))
+    return models
+
+
+def discover_agy_models(force=False):
+    """Discover live Antigravity CLI models with a 60-second in-memory cache.
+
+    Falls back to ``DEFAULT_AGY_MODELS`` when the ``agy`` binary is missing or fails.
+
+    @param force: When True, bypass the 60-second TTL cache.
+    @returns: List of model descriptor dicts formatted for ``/v1/models``.
+    """
+    now = time.time()
+    with _AGY_MODELS_LOCK:
+        cached = _AGY_MODELS_CACHE["models"]
+        if not force and cached is not None and (now - _AGY_MODELS_CACHE["ts"]) < 60:
+            return [dict(m) for m in cached]
+
+    agy_bin = shutil.which("agy") or str(HOME / ".local" / "bin" / "agy")
+    parsed = []
+    if Path(agy_bin).is_file():
+        try:
+            proc = subprocess.run([agy_bin, "models"], capture_output=True, text=True, timeout=10)
+            if proc.returncode == 0:
+                parsed = _parse_agy_models_output(proc.stdout)
+        except (OSError, subprocess.SubprocessError):
+            parsed = []
+
+    result = parsed if parsed else [dict(m) for m in DEFAULT_AGY_MODELS]
+    with _AGY_MODELS_LOCK:
+        _AGY_MODELS_CACHE["ts"] = time.time()
+        _AGY_MODELS_CACHE["models"] = result
+    return [dict(m) for m in result]
+
+
 def h_chat_completions(b):
+    """Handle OpenAI-compatible ``/v1/chat/completions`` requests via Antigravity CLI.
+
+    @param b: Request payload dict containing ``messages`` and optional ``model``/``cwd``.
+    @returns: OpenAI chat completion response dict.
+    """
     messages = b.get("messages", [])
     prompt = ""
     for m in messages:
@@ -1133,13 +1458,16 @@ def h_chat_completions(b):
         if isinstance(c, list):
             c = " ".join(p.get("text", "") for p in c if isinstance(p, dict))
         prompt += f"{m.get('role', 'user').upper()}: {c}\n\n"
-    res = h_agy({"prompt": prompt.strip() or "Hello", "mode": "auto", "cwd": str(WORKSPACE)})
+    agy_req = {"prompt": prompt.strip() or "Hello", "mode": "auto", "cwd": str(WORKSPACE)}
+    if b.get("model"):
+        agy_req["model"] = str(b["model"])
+    res = h_agy(agy_req)
     text = res.get("stdout") or res.get("output") or "Done."
     return {
         "id": "chatcmpl-" + uuid.uuid4().hex[:12],
         "object": "chat.completion",
         "created": int(time.time()),
-        "model": b.get("model", "agy/gemini-3.8-flash"),
+        "model": b.get("model", "agy/gemini-4-hydrogen-medium"),
         "choices": [{
             "index": 0,
             "message": {"role": "assistant", "content": text},
@@ -1168,38 +1496,39 @@ def h_project_link(b):
 
 def _project_link(b):
     home = HOME.resolve()
+    ws = WORKSPACE.resolve()
     target = Path(os.path.expanduser(str(b.get("path") or ""))).resolve()
     if not target.is_dir() or home not in target.parents:
         raise ValueError("Choose a folder inside your home directory.")
     if any(part.startswith(".") for part in target.relative_to(home).parts):
         raise ValueError("Hidden folders cannot be projects.")
-    if target == WORKSPACE or target in WORKSPACE.parents:
+    if target == ws or target in ws.parents:
         raise ValueError("That folder contains the whole workspace. Choose a project folder inside it.")
-    if any(target == d or d in target.parents or target in d.parents for d in PROTECTED):
+    if any(target == Path(d).resolve() or Path(d).resolve() in target.parents or target in Path(d).resolve().parents for d in PROTECTED):
         raise ValueError("That folder is protected.")
-    if target.parent == WORKSPACE and EXISTING_PROJECT.fullmatch(target.name):
+    if target.parent == ws and EXISTING_PROJECT.fullmatch(target.name):
         hidden = _hidden_projects()
         if target.name in hidden:
             hidden.discard(target.name)
             _write_workspace_json(HIDDEN_FILE, sorted(hidden))
         _init_project_spec(target, target.name)
         return {"ok": True, "slug": target.name, "linked": False}
-    for child in WORKSPACE.iterdir():
+    for child in ws.iterdir():
         if child.is_symlink() and EXISTING_PROJECT.fullmatch(child.name) and child.resolve() == target:
             roots = _linked_roots()
-            if WORKSPACE not in target.parents and target not in roots:
+            if ws not in target.parents and target not in roots:
                 _write_workspace_json(LINKS_FILE, [str(root) for root in roots] + [str(target)])
             _init_project_spec(target, child.name)
             return {"ok": True, "slug": child.name, "linked": True}
     base = re.sub(r"[^a-z0-9-]+", "-", target.name.lower()).strip("-")[:40]
     base = base if len(base) >= 2 else "project"
     slug, n = base, 2
-    while (WORKSPACE / slug).exists() or (WORKSPACE / slug).is_symlink():
+    while (ws / slug).exists() or (ws / slug).is_symlink():
         slug, n = f"{base}-{n}", n + 1
-    link = WORKSPACE / slug
+    link = ws / slug
     link.symlink_to(target, target_is_directory=True)
     try:
-        if WORKSPACE not in target.parents:
+        if ws not in target.parents:
             roots = _linked_roots()
             if target not in roots:
                 _write_workspace_json(LINKS_FILE, [str(r) for r in roots] + [str(target)])
@@ -1214,7 +1543,7 @@ def _project_entry(slug):
     name = str(slug or "")
     if not name or name != Path(name).name or name.startswith((".", "_")):
         raise ValueError("Choose a project.")
-    p = WORKSPACE / name
+    p = WORKSPACE.resolve() / name
     if not (p.is_dir() or p.is_symlink()):
         raise ValueError("That project no longer exists.")
     return p
@@ -1227,10 +1556,11 @@ def h_project_remove(b):
 
 
 def _project_remove(b):
+    ws = WORKSPACE.resolve()
     p = _project_entry(b.get("slug"))
     if p.is_symlink():
         target = p.resolve()
-        still_linked = any(c != p and c.is_symlink() and c.resolve() == target for c in WORKSPACE.iterdir())
+        still_linked = any(c != p and c.is_symlink() and c.resolve() == target for c in ws.iterdir())
         roots = _linked_roots()
         if target in roots and not still_linked:
             _write_workspace_json(LINKS_FILE, [str(r) for r in roots if r != target])
@@ -1246,14 +1576,15 @@ def h_project_rename(b):
 
 
 def _project_rename(b):
+    ws = WORKSPACE.resolve()
     p, new = _project_entry(b.get("slug")), str(b.get("name") or "")
     if not SLUG_RE.fullmatch(new):
         raise ValueError("Use 2 to 49 lowercase letters, numbers and dashes.")
-    dst = WORKSPACE / new
+    dst = ws / new
     if dst.exists() or dst.is_symlink():
         raise ValueError(f"A project named {new} already exists.")
     p.rename(dst)
-    index = WORKSPACE / INDEX_FILE
+    index = ws / INDEX_FILE
     if index.exists():
         index.write_text(index.read_text().replace(f"[{p.name}]({p.name}/", f"[{new}]({new}/"))
     return {"ok": True, "slug": new}
@@ -1299,13 +1630,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/health":
             return self._send(200, {"ok": True, "workspace": str(WORKSPACE)})
         if self.path == "/v1/models":
-            return self._send(200, {"object": "list", "data": [{"id": "agy/gemini-3.8-flash", "object": "model", "owned_by": "antigravity"}]})
+            return self._send(200, {"object": "list", "data": discover_agy_models()})
         self._send(404, {"error": "not found"})
 
     def do_POST(self):
-        if not TOKEN or self.headers.get("X-Bridge-Token") != TOKEN:
+        route = self.path.rstrip("/")
+        bridge_tok = self.headers.get("X-Bridge-Token") or ""
+        auth_hdr = self.headers.get("Authorization") or ""
+        bearer_tok = auth_hdr[7:].strip() if route == "/v1/chat/completions" and auth_hdr.startswith("Bearer ") else ""
+        if not TOKEN or (bridge_tok != TOKEN and bearer_tok != TOKEN):
             return self._send(401, {"error": "bad token"})
-        handler = ROUTES.get(self.path.rstrip("/"))
+        handler = ROUTES.get(route)
         if not handler:
             return self._send(404, {"error": f"unknown endpoint; have {sorted(ROUTES)}"})
         try:

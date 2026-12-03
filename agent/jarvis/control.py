@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 import urllib.request
 from pathlib import Path
@@ -26,8 +27,9 @@ TEXT = {".md", ".json", ".py", ".html", ".css", ".js", ".yml", ".yaml", ".txt", 
         ".gitkeep", ""}
 REBUILD_PREFIXES = ("Agents/", "Tools/", "Settings.md")
 UI_FILE = mesh.SYS / "jarvis.json"
+LEGACY_ACCENTS = {"#22d3ee", "#7360b9"}
 UI_DEFAULTS = {
-    "name": "K.R.Y.Z.E.N", "subtitle": "DevPilot", "accent": "#22d3ee",
+    "name": "K.R.Y.Z.E.N", "subtitle": "DevPilot", "accent": "#e60000",
     "greeting": "Describe what you want to build or inspect.",
     "quick": [{"label": "Continue project", "text": "continue"},
               {"label": "Project status", "text": "Where does the active project stand? What is completed and what is next?"},
@@ -171,6 +173,11 @@ def rename(root, rel, to):
 
 # ---------------------------------------------------------------------------- UI settings
 def ui():
+    """Load UI appearance settings from ``UI_FILE`` and migrate legacy accent colors.
+
+    @returns: Dict containing validated UI identity, accent, quick-prompt, and glass settings.
+        Legacy cyan (``#22d3ee``) or lavender (``#7360b9``) accents are migrated to ``#e60000``.
+    """
     if not UI_FILE.exists():
         UI_FILE.write_text(json.dumps(UI_DEFAULTS, indent=2, ensure_ascii=False))
     try:
@@ -181,20 +188,34 @@ def ui():
         for key in ("name", "subtitle", "greeting", "accent"):
             if not isinstance(out[key], str):
                 out[key] = UI_DEFAULTS[key]
+        migrated = out["accent"].strip().lower() in LEGACY_ACCENTS
+        if migrated:
+            out["accent"] = UI_DEFAULTS["accent"]
         if not isinstance(out["quick"], list) or any(not isinstance(q, dict) or
                 not isinstance(q.get("label"), str) or not isinstance(q.get("text"), str) for q in out["quick"]):
             out["quick"] = UI_DEFAULTS["quick"]
         if "glass" in out and (not isinstance(out["glass"], (int, float)) or isinstance(out["glass"], bool)):
             out["glass"] = 60
+        if migrated:
+            try:
+                UI_FILE.write_text(json.dumps(out, indent=2, ensure_ascii=False))
+            except OSError:
+                pass
         return out
     except ValueError:
-        return UI_DEFAULTS
+        return dict(UI_DEFAULTS)
 
 
 # ---------------------------------------------------------------------------- services
+def _agy_binary():
+    """Locate the Antigravity CLI binary on PATH or in ``~/.local/bin``."""
+    return shutil.which("agy") or str(Path.home() / ".local" / "bin" / "agy")
+
+
 def _http_ok(url, *, access_token=""):
     if url == "local":
-        return subprocess.run(["which", "agy"], capture_output=True).returncode == 0
+        agy_bin = _agy_binary()
+        return Path(agy_bin).is_file()
     try:
         headers = {"Authorization": f"Bearer {access_token}"} if access_token else {}
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=4) as r:
@@ -211,26 +232,49 @@ def _run(cmd, cwd=None, timeout=120):
 BRIDGE_URL = os.environ.get("KRYZEN_BRIDGE_URL", "http://127.0.0.1:8765")
 BRIDGE_UNIT = os.environ.get("KRYZEN_BRIDGE_UNIT", "pc-bridge")
 
-SERVICES = {
-    "agy": {
-        "title": "Antigravity CLI (agy)",
-        "health": "local",
-        "restart": ["agy", "--version"],
-        "logs": ["journalctl", "--user", "-u", "jarvis", "-n", "100", "--no-pager"]
-    },
-    "bridge": {
-        "title": "PC Bridge",
-        "health": BRIDGE_URL + "/health",
-        "restart": ["systemctl", "--user", "restart", BRIDGE_UNIT],
-        "logs": ["journalctl", "--user", "-u", BRIDGE_UNIT, "-n", "150", "--no-pager"]
-    },
-    "jarvis": {
-        "title": "K.R.Y.Z.E.N web app",
-        "health": "http://127.0.0.1:" + os.environ.get("JARVIS_PORT", "8780") + "/health",
-        "restart": ["systemctl", "--user", "restart", "jarvis"],
-        "logs": ["journalctl", "--user", "-u", "jarvis", "-n", "150", "--no-pager"]
-    },
-}
+if sys.platform == "darwin":
+    _AGY_BIN = _agy_binary()
+    SERVICES = {
+        "agy": {
+            "title": "Antigravity CLI (agy)",
+            "health": "local",
+            "restart": [_AGY_BIN, "--version"],
+            "logs": ["echo", "Antigravity CLI runs on-demand under macOS Seatbelt (sandbox-exec)."]
+        },
+        "bridge": {
+            "title": "PC Bridge",
+            "health": BRIDGE_URL + "/health",
+            "restart": ["echo", "PC Bridge runs in-process with Jarvis on macOS (restart via start.sh)."],
+            "logs": ["echo", "Inspect the terminal or process log where start.sh was launched."]
+        },
+        "jarvis": {
+            "title": "K.R.Y.Z.E.N web app",
+            "health": "http://127.0.0.1:" + os.environ.get("JARVIS_PORT", "8780") + "/health",
+            "restart": ["echo", "Restart K.R.Y.Z.E.N via ./agent/jarvis/start.sh on macOS."],
+            "logs": ["echo", "Inspect the terminal or process log where start.sh was launched."]
+        },
+    }
+else:
+    SERVICES = {
+        "agy": {
+            "title": "Antigravity CLI (agy)",
+            "health": "local",
+            "restart": [_agy_binary(), "--version"],
+            "logs": ["journalctl", "--user", "-u", "jarvis", "-n", "100", "--no-pager"]
+        },
+        "bridge": {
+            "title": "PC Bridge",
+            "health": BRIDGE_URL + "/health",
+            "restart": ["systemctl", "--user", "restart", BRIDGE_UNIT],
+            "logs": ["journalctl", "--user", "-u", BRIDGE_UNIT, "-n", "150", "--no-pager"]
+        },
+        "jarvis": {
+            "title": "K.R.Y.Z.E.N web app",
+            "health": "http://127.0.0.1:" + os.environ.get("JARVIS_PORT", "8780") + "/health",
+            "restart": ["systemctl", "--user", "restart", "jarvis"],
+            "logs": ["journalctl", "--user", "-u", "jarvis", "-n", "150", "--no-pager"]
+        },
+    }
 
 
 def services():
